@@ -92,7 +92,9 @@ METRICAS_OTRAS = [
 METRICAS = set(METRICAS_BASE) | set(METRICAS_INGRESOS) | set(METRICAS_OTRAS)
 
 _DEMOGRAFICAS = {"ageGroup", "gender"}
-_ACOMPANAN_DEMOGRAFICAS = {"ageGroup", "gender", "country", "subscribedStatus"}
+# Confirmado contra la API real (2026-12-14): en los reportes demográficos solo ageGroup y
+# gender pueden ser dimensiones; país y suscripto son filtros, no dimensiones.
+_ACOMPANAN_DEMOGRAFICAS = {"ageGroup", "gender"}
 _DIMS_CON_INGRESOS = {"day", "country", "video", "creatorContentType"}
 _GENERAL = ["views", "estimatedMinutesWatched", "averageViewDuration", "subscribersGained"]
 _VISTAS_Y_MINUTOS = ["views", "estimatedMinutesWatched"]
@@ -355,8 +357,8 @@ def armar_consulta(
         fuera = sd - _ACOMPANAN_DEMOGRAFICAS
         if fuera:
             raise ErrorDeAnalisis(
-                "Edad y género solo se combinan con país y suscripto; no con "
-                f"{', '.join(sorted(fuera))}."
+                "Edad y género solo se combinan entre sí; no con "
+                f"{', '.join(sorted(fuera))}. Pedí la otra dimensión en otra consulta."
             )
     elif "viewerPercentage" in sm:
         raise ErrorDeAnalisis("viewerPercentage solo tiene sentido con la dimensión edad o género.")

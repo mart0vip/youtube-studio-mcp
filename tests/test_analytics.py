@@ -234,6 +234,9 @@ def test_consulta_por_defecto_y_alias():
         ({"dimensiones": ["dia", "day"]}, "repetidas"),
         ({"dimensiones": ["edad"], "metricas": ["views"]}, "viewerPercentage"),
         ({"dimensiones": ["edad", "dispositivo"]}, "solo se combinan"),
+        # La API real rechaza edad/género con país o suscripto (verificado 2026-12-14).
+        ({"dimensiones": ["edad", "genero", "pais"]}, "solo se combinan entre sí"),
+        ({"dimensiones": ["genero", "suscripto"]}, "solo se combinan entre sí"),
         ({"metricas": ["viewerPercentage"]}, "edad o género"),
         (
             {"metricas": ["estimatedRevenue"], "ingresos_habilitados": False},

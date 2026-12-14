@@ -9,6 +9,9 @@ Qué hace (solo lectura, 1 unidad de cuota por perfil con token):
 - Muestra el estado del contador de cuota local.
 - Con `--investigacion` (línea B): últimos 5 videos del canal propio por la playlist de subidas
   (~3 unidades) y una consulta al autocompletado de YouTube (sin cuota).
+- Con `--analisis` (línea A): tendencias, analytics con varias combinaciones de dimensiones
+  (edad/género y, si están habilitados, ingresos por tipo de contenido) y
+  top videos. Analytics no consume cuota de la Data API; los títulos, ~1-2 unidades.
 
 No imprime tokens ni secretos. Las líneas de trabajo que necesiten verificar algo contra
 YouTube agregan su caso acá (y lo avisan en el PR) en vez de hacer llamadas reales en los tests.
@@ -56,6 +59,50 @@ async def investigacion(ctx) -> int:
     return fallas
 
 
+async def analisis(ctx) -> int:
+    """Línea A, solo lectura (~3 unidades de Data API; Analytics no consume cuota). Confirma
+    contra la API real las combinaciones que en los tests solo están simuladas. Se corre con
+    `--analisis`."""
+    from mcp import Client
+    from mcp.server.mcpserver import MCPServer
+
+    from youtube_studio_mcp.tools import analytics
+
+    mcp = MCPServer("smoke")
+    analytics.register(mcp, ctx)
+    pruebas: list[tuple[str, dict]] = [
+        ("youtube_channel_trends", {"periodo": "28d"}),
+        ("youtube_channel_analytics", {"dimensiones": ["dia"], "periodo": "7d"}),
+        ("youtube_channel_analytics", {"dimensiones": ["fuente_trafico"]}),
+        ("youtube_channel_analytics", {"dimensiones": ["edad", "genero"]}),
+        ("youtube_channel_analytics", {"dimensiones": ["tipo_contenido"]}),
+        ("youtube_top_videos", {"periodo": "28d", "n": 3}),
+    ]
+    if ctx.config.auth.ingresos:
+        pruebas.append(
+            (
+                "youtube_channel_analytics",
+                {"dimensiones": ["tipo_contenido"], "metricas": ["estimatedRevenue"]},
+            )
+        )
+    fallas = 0
+    async with Client(mcp) as c:
+        for herramienta, args in pruebas:
+            r = await c.call_tool(herramienta, args)
+            etiqueta = f"{herramienta} {args.get('dimensiones') or args.get('periodo', '')}"
+            if args.get("metricas"):
+                etiqueta += f" {args['metricas']}"
+            if r.is_error:
+                print(f"[análisis] {etiqueta} ERROR: {r.content[0].text[:300]}")
+                fallas += 1
+                continue
+            d = r.structured_content or {}
+            filas = d.get("filas") or d.get("videos") or d.get("rows")
+            detalle = f"{len(filas)} filas" if isinstance(filas, list) else "OK"
+            print(f"[análisis] {etiqueta} OK: {detalle}")
+    return fallas
+
+
 async def principal() -> int:
     ctx = crear_contexto()
     esperado = ctx.config.canal.id
@@ -87,6 +134,8 @@ async def principal() -> int:
             fallas += 0 if ok else 1
         if "--investigacion" in sys.argv:
             fallas += await investigacion(ctx)
+        if "--analisis" in sys.argv:
+            fallas += await analisis(ctx)
         estado = ctx.quota.estado()
         print(
             f"Cuota local: {estado.usadas}/{estado.diaria} (se reinicia {estado.se_reinicia_local})"
