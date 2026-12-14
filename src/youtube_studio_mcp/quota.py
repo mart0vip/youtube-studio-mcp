@@ -39,6 +39,7 @@ COSTOS: dict[str, int] = {
     "captions.update": 400,
     "captions.delete": 50,
     "captions.download": 200,
+    "captions.list": 50,  # línea A (youtube_audit): no es una lectura de 1 unidad
 }
 
 

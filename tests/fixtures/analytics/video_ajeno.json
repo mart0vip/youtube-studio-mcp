@@ -1,0 +1,18 @@
+{
+  "kind": "youtube#videoListResponse",
+  "items": [
+    {
+      "id": "ajenoVideo1",
+      "snippet": {
+        "channelId": "UCotroCanalDePrueba000001",
+        "title": "Video de otro canal",
+        "description": "Texto de un tercero",
+        "publishedAt": "2026-09-01T10:00:00Z",
+        "tags": ["ajeno"]
+      },
+      "status": {"privacyStatus": "public", "publicStatsViewable": true},
+      "contentDetails": {"duration": "PT5M"},
+      "statistics": {"viewCount": "10"}
+    }
+  ]
+}
