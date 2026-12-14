@@ -21,6 +21,7 @@ from __future__ import annotations
 import hashlib
 import itertools
 import json
+import os
 import re
 from datetime import UTC, datetime
 from pathlib import Path
@@ -237,7 +238,8 @@ def _probar(errores: list[str], fn: Any, *args: Any) -> None:
 def _archivo(carpeta: Path, rel: str, permitida: Path, errores: list[str], que: str) -> Path | None:
     p = Path(rel).expanduser()
     if not p.is_absolute():
-        p = carpeta / p
+        # normpath: «../x» tiene que andar aunque la carpeta del paquete todavía no exista
+        p = Path(os.path.normpath(carpeta / p))
     try:
         return ruta_permitida(p, permitida)
     except ErrorDeValidacion as exc:
