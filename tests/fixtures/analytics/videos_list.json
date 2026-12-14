@@ -1,0 +1,56 @@
+{
+  "kind": "youtube#videoListResponse",
+  "items": [
+    {
+      "id": "falsoLargo1",
+      "snippet": {
+        "channelId": "UC0cTruCfd6akE5Z6h422Aqg",
+        "title": "Video largo de prueba",
+        "description": "Intro\n0:00 Comienzo\n2:30 Desarrollo\n10:15 Cierre\n",
+        "publishedAt": "2026-10-01T21:00:00Z",
+        "tags": ["prueba", "largo"],
+        "categoryId": "27",
+        "defaultLanguage": "es-419",
+        "defaultAudioLanguage": "es-419"
+      },
+      "status": {"privacyStatus": "public", "publicStatsViewable": true},
+      "contentDetails": {"duration": "PT12M30S", "definition": "hd", "caption": "true"},
+      "statistics": {"viewCount": "5000", "likeCount": "300", "dislikeCount": "0", "favoriteCount": "0", "commentCount": "40"},
+      "localizations": {
+        "en-US": {"title": "Long test video", "description": "Intro\n0:00 Start\n2:30 Body\n10:15 End\n"},
+        "pt-BR": {"title": "Vídeo longo de teste", "description": "Intro\n0:00 Início\n2:30 Meio\n10:15 Fim\n"},
+        "ar": {"title": "فيديو تجريبي", "description": "0:00 بداية\n2:30 وسط\n10:15 نهاية\n"}
+      }
+    },
+    {
+      "id": "falsoShort1",
+      "snippet": {
+        "channelId": "UC0cTruCfd6akE5Z6h422Aqg",
+        "title": "Short de prueba",
+        "description": "Un short sin capítulos",
+        "publishedAt": "2026-11-20T15:00:00Z",
+        "defaultLanguage": "es"
+      },
+      "status": {"privacyStatus": "public", "publicStatsViewable": false},
+      "contentDetails": {"duration": "PT45S"},
+      "statistics": {"viewCount": "900", "likeCount": "50", "dislikeCount": "0", "favoriteCount": "0", "commentCount": "2"},
+      "localizations": {
+        "en-US": {"title": "Ep2 Short YT", "description": "A short"},
+        "fr": {"title": "Court", "description": "Un court"}
+      }
+    },
+    {
+      "id": "falsoPriv01",
+      "snippet": {
+        "channelId": "UC0cTruCfd6akE5Z6h422Aqg",
+        "title": "Video programado de prueba",
+        "description": "0:00 Uno\n1:00 Dos\n",
+        "publishedAt": "2026-12-10T12:00:00Z",
+        "defaultLanguage": "es-419"
+      },
+      "status": {"privacyStatus": "private", "publishAt": "2026-12-20T21:00:00Z", "publicStatsViewable": true},
+      "contentDetails": {"duration": "PT8M"},
+      "statistics": {"viewCount": "0", "likeCount": "0", "dislikeCount": "0", "favoriteCount": "0", "commentCount": "0"}
+    }
+  ]
+}

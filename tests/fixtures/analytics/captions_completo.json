@@ -1,0 +1,9 @@
+{
+  "kind": "youtube#captionListResponse",
+  "items": [
+    {"id": "pista-es", "snippet": {"videoId": "falsoLargo1", "language": "es-419", "trackKind": "standard"}},
+    {"id": "pista-en", "snippet": {"videoId": "falsoLargo1", "language": "en-US", "trackKind": "standard"}},
+    {"id": "pista-pt", "snippet": {"videoId": "falsoLargo1", "language": "pt-BR", "trackKind": "standard"}},
+    {"id": "pista-ar", "snippet": {"videoId": "falsoLargo1", "language": "ar", "trackKind": "standard"}}
+  ]
+}

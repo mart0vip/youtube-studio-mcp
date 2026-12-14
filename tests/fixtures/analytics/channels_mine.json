@@ -1,0 +1,12 @@
+{
+  "kind": "youtube#channelListResponse",
+  "items": [
+    {
+      "kind": "youtube#channel",
+      "id": "UC0cTruCfd6akE5Z6h422Aqg",
+      "snippet": {"title": "Canal de prueba", "customUrl": "@canaldeprueba", "publishedAt": "2020-01-01T00:00:00Z", "country": "AR"},
+      "statistics": {"viewCount": "123456", "subscriberCount": "4321", "hiddenSubscriberCount": false, "videoCount": "3"},
+      "contentDetails": {"relatedPlaylists": {"likes": "", "uploads": "UU0cTruCfd6akE5Z6h422Aqg"}}
+    }
+  ]
+}

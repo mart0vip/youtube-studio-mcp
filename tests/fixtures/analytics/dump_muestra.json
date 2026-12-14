@@ -1,0 +1,483 @@
+{
+ "canal": {
+  "id": "UCmuestraMuestraMuestra0",
+  "titulo": "Canal muestra",
+  "stats": {
+   "viewCount": "1000",
+   "subscriberCount": "50",
+   "hiddenSubscriberCount": false,
+   "videoCount": "2"
+  }
+ },
+ "videos_data": [
+  {
+   "id": "muestraAAA1",
+   "titulo": "Muestra uno",
+   "publicado": "2026-03-01T12:00:00Z",
+   "privacidad": "public",
+   "publishAt": null,
+   "duracion": "PT10M5S",
+   "stats": {
+    "viewCount": "700",
+    "likeCount": "30",
+    "dislikeCount": "0",
+    "favoriteCount": "0",
+    "commentCount": "4"
+   }
+  },
+  {
+   "id": "muestraBBB2",
+   "titulo": "Muestra dos",
+   "publicado": "2026-04-01T12:00:00Z",
+   "privacidad": "private",
+   "publishAt": "2026-12-30T21:00:00Z",
+   "duracion": "PT50S",
+   "stats": {
+    "viewCount": "0",
+    "likeCount": "0",
+    "dislikeCount": "0",
+    "favoriteCount": "0",
+    "commentCount": "0"
+   }
+  }
+ ],
+ "totales": {
+  "cols": [
+   "views",
+   "estimatedMinutesWatched",
+   "averageViewDuration",
+   "averageViewPercentage",
+   "subscribersGained",
+   "subscribersLost",
+   "likes",
+   "dislikes",
+   "comments",
+   "shares"
+  ],
+  "rows": [
+   [
+    700,
+    2100,
+    180,
+    33.3,
+    10,
+    1,
+    30,
+    0,
+    4,
+    2
+   ]
+  ]
+ },
+ "diario": {
+  "cols": [
+   "day",
+   "views",
+   "estimatedMinutesWatched",
+   "averageViewDuration",
+   "averageViewPercentage",
+   "subscribersGained",
+   "subscribersLost",
+   "likes",
+   "dislikes",
+   "comments",
+   "shares"
+  ],
+  "rows": [
+   [
+    "2026-03-01",
+    300,
+    900,
+    180,
+    35,
+    5,
+    0,
+    10,
+    0,
+    2,
+    1
+   ],
+   [
+    "2026-03-02",
+    400,
+    1200,
+    180,
+    31,
+    5,
+    1,
+    20,
+    0,
+    2,
+    1
+   ]
+  ]
+ },
+ "ingresos_diario": {
+  "cols": [
+   "day",
+   "estimatedRevenue",
+   "estimatedAdRevenue",
+   "estimatedRedPartnerRevenue",
+   "grossRevenue",
+   "cpm",
+   "playbackBasedCpm",
+   "adImpressions",
+   "monetizedPlaybacks"
+  ],
+  "rows": [
+   [
+    "2026-03-01",
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   [
+    "2026-03-02",
+    1.5,
+    1.2,
+    0.3,
+    2.0,
+    4.1,
+    3.9,
+    120,
+    80
+   ]
+  ]
+ },
+ "ingresos_totales": {
+  "cols": [
+   "estimatedRevenue",
+   "estimatedAdRevenue",
+   "estimatedRedPartnerRevenue",
+   "grossRevenue",
+   "cpm",
+   "playbackBasedCpm",
+   "adImpressions",
+   "monetizedPlaybacks"
+  ],
+  "rows": [
+   [
+    1.5,
+    1.2,
+    0.3,
+    2.0,
+    4.1,
+    3.9,
+    120,
+    80
+   ]
+  ]
+ },
+ "por_video": {
+  "cols": [
+   "video",
+   "views",
+   "estimatedMinutesWatched",
+   "averageViewDuration",
+   "averageViewPercentage",
+   "subscribersGained",
+   "subscribersLost",
+   "likes",
+   "dislikes",
+   "comments",
+   "shares",
+   "cardClickRate",
+   "cardTeaserClickRate",
+   "videosAddedToPlaylists"
+  ],
+  "rows": [
+   [
+    "muestraAAA1",
+    700,
+    2100,
+    180,
+    33.3,
+    10,
+    1,
+    30,
+    0,
+    4,
+    2,
+    0,
+    0,
+    3
+   ]
+  ]
+ },
+ "por_video_ingresos": {
+  "cols": [
+   "video",
+   "estimatedRevenue",
+   "cpm",
+   "playbackBasedCpm",
+   "monetizedPlaybacks"
+  ],
+  "rows": [
+   [
+    "muestraAAA1",
+    1.5,
+    4.1,
+    3.9,
+    80
+   ]
+  ]
+ },
+ "trafico": {
+  "cols": [
+   "insightTrafficSourceType",
+   "views",
+   "estimatedMinutesWatched"
+  ],
+  "rows": [
+   [
+    "YT_SEARCH",
+    400,
+    1300
+   ],
+   [
+    "SUBSCRIBER",
+    300,
+    800
+   ]
+  ]
+ },
+ "trafico_detalle_busqueda": {
+  "cols": [
+   "insightTrafficSourceDetail",
+   "views"
+  ],
+  "rows": [
+   [
+    "consulta de muestra",
+    50
+   ]
+  ]
+ },
+ "trafico_detalle_sugeridos": {
+  "cols": [
+   "insightTrafficSourceDetail",
+   "views"
+  ],
+  "rows": [
+   [
+    "YT_RELATED.muestraCCC3",
+    40
+   ]
+  ]
+ },
+ "trafico_detalle_externo": {
+  "cols": [
+   "insightTrafficSourceDetail",
+   "views"
+  ],
+  "rows": [
+   [
+    "ejemplo.test",
+    5
+   ]
+  ]
+ },
+ "pais": {
+  "cols": [
+   "country",
+   "views",
+   "estimatedMinutesWatched",
+   "averageViewDuration",
+   "subscribersGained"
+  ],
+  "rows": [
+   [
+    "AR",
+    500,
+    1500,
+    180,
+    8
+   ],
+   [
+    "UY",
+    200,
+    600,
+    180,
+    2
+   ]
+  ]
+ },
+ "edad_genero": {
+  "cols": [
+   "ageGroup",
+   "gender",
+   "viewerPercentage"
+  ],
+  "rows": [
+   [
+    "age25-34",
+    "male",
+    60
+   ],
+   [
+    "age25-34",
+    "female",
+    40
+   ]
+  ]
+ },
+ "dispositivo": {
+  "cols": [
+   "deviceType",
+   "views",
+   "estimatedMinutesWatched"
+  ],
+  "rows": [
+   [
+    "MOBILE",
+    500,
+    1400
+   ],
+   [
+    "TV",
+    200,
+    700
+   ]
+  ]
+ },
+ "sistema_operativo": {
+  "cols": [
+   "operatingSystem",
+   "views"
+  ],
+  "rows": [
+   [
+    "ANDROID",
+    400
+   ]
+  ]
+ },
+ "ubicacion_reproduccion": {
+  "cols": [
+   "insightPlaybackLocationType",
+   "views",
+   "estimatedMinutesWatched"
+  ],
+  "rows": [
+   [
+    "WATCH",
+    650,
+    2000
+   ]
+  ]
+ },
+ "suscriptos_vs_no": {
+  "cols": [
+   "subscribedStatus",
+   "views",
+   "estimatedMinutesWatched",
+   "averageViewDuration"
+  ],
+  "rows": [
+   [
+    "SUBSCRIBED",
+    300,
+    1000,
+    200
+   ],
+   [
+    "UNSUBSCRIBED",
+    400,
+    1100,
+    165
+   ]
+  ]
+ },
+ "tipo_contenido": {
+  "cols": [
+   "creatorContentType",
+   "views",
+   "estimatedMinutesWatched",
+   "averageViewDuration",
+   "subscribersGained"
+  ],
+  "rows": [
+   [
+    "VIDEO_ON_DEMAND",
+    650,
+    2000,
+    185,
+    9
+   ],
+   [
+    "SHORTS",
+    50,
+    100,
+    30,
+    1
+   ]
+  ]
+ },
+ "idioma_subtitulos": {
+  "cols": [
+   "youtubeProduct",
+   "views"
+  ],
+  "rows": [
+   [
+    "CORE",
+    690
+   ],
+   [
+    "UNKNOWN",
+    10
+   ]
+  ]
+ },
+ "compartido_por_servicio": {
+  "cols": [
+   "sharingService",
+   "shares"
+  ],
+  "rows": [
+   [
+    "WHATS_APP",
+    2
+   ]
+  ]
+ },
+ "playlists": {
+  "error": "error de muestra"
+ },
+ "ciudad": {
+  "cols": [
+   "city",
+   "views"
+  ],
+  "rows": [
+   [
+    "0x0:0xmuestra",
+    100
+   ]
+  ]
+ },
+ "retencion": {
+  "muestraAAA1": [
+   [
+    0.01,
+    1.0,
+    0.5
+   ],
+   [
+    0.5,
+    0.45,
+    0.6
+   ],
+   [
+    1.0,
+    0.1,
+    0.4
+   ]
+  ]
+ }
+}
