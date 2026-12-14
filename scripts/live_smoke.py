@@ -7,6 +7,8 @@ Qué hace (solo lectura, 1 unidad de cuota por perfil con token):
 - `channels.list(mine=true)` con el token de lectura y, si existe, con el de escritura.
 - Compara el canal de cada token con `[canal].id` de config.toml.
 - Muestra el estado del contador de cuota local.
+- Con `--investigacion` (línea B): últimos 5 videos del canal propio por la playlist de subidas
+  (~3 unidades) y una consulta al autocompletado de YouTube (sin cuota).
 
 No imprime tokens ni secretos. Las líneas de trabajo que necesiten verificar algo contra
 YouTube agregan su caso acá (y lo avisan en el PR) en vez de hacer llamadas reales en los tests.
@@ -20,6 +22,38 @@ import sys
 from youtube_studio_mcp.auth import PERFILES
 from youtube_studio_mcp.errores import ErrorYouTubeStudio
 from youtube_studio_mcp.server import crear_contexto
+
+
+async def investigacion(ctx) -> int:
+    """Línea B, solo lectura (~3 unidades, nunca search.list): estadísticas y últimos 5 videos
+    del canal propio por la playlist de subidas, y una consulta al autocompletado (sin cuota).
+    Se corre con `--investigacion`."""
+    from mcp import Client
+    from mcp.server.mcpserver import MCPServer
+
+    from youtube_studio_mcp.tools import research
+
+    mcp = MCPServer("smoke")
+    research.register(mcp, ctx)
+    fallas = 0
+    async with Client(mcp) as c:
+        pruebas = [
+            ("youtube_competitor_videos", {"canal": ctx.config.canal.id, "n": 5}),
+            ("youtube_keyword_suggestions", {"semilla": "historia argentina", "region": "AR"}),
+        ]
+        for herramienta, args in pruebas:
+            r = await c.call_tool(herramienta, args)
+            if r.is_error:
+                print(f"[investigación] {herramienta} ERROR: {r.content[0].text}")
+                fallas += 1
+                continue
+            d = r.structured_content or {}
+            cantidad = len(d.get("videos") or []) or d.get("total")
+            print(
+                f"[investigación] {herramienta} OK: {cantidad} resultados, "
+                f"{d.get('cuota', {}).get('unidades_gastadas')} u."
+            )
+    return fallas
 
 
 async def principal() -> int:
@@ -51,6 +85,8 @@ async def principal() -> int:
                 f"{'OK' if ok else f'NO COINCIDE con config ({esperado})'}"
             )
             fallas += 0 if ok else 1
+        if "--investigacion" in sys.argv:
+            fallas += await investigacion(ctx)
         estado = ctx.quota.estado()
         print(
             f"Cuota local: {estado.usadas}/{estado.diaria} (se reinicia {estado.se_reinicia_local})"

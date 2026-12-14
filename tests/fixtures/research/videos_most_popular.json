@@ -1,0 +1,23 @@
+{
+  "kind": "youtube#videoListResponse",
+  "items": [
+    {
+      "id": "vidTrend001",
+      "snippet": {
+        "publishedAt": "2026-12-12T20:00:00Z",
+        "channelId": "UCTTTTTTTTTTTTTTTTTTTTTT",
+        "title": "Tendencia número uno",
+        "channelTitle": "Canal Tendencia",
+        "categoryId": "10"
+      },
+      "statistics": {
+        "viewCount": "2500000",
+        "likeCount": "100000",
+        "commentCount": "5000"
+      },
+      "contentDetails": {
+        "duration": "PT3M33S"
+      }
+    }
+  ]
+}

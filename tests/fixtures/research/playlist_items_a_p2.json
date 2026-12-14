@@ -1,0 +1,17 @@
+{
+  "kind": "youtube#playlistItemListResponse",
+  "items": [
+    {
+      "contentDetails": {
+        "videoId": "vidA0000004",
+        "videoPublishedAt": "2026-10-15T12:00:00Z"
+      }
+    },
+    {
+      "contentDetails": {
+        "videoId": "vidA0000005",
+        "videoPublishedAt": "2026-09-15T12:00:00Z"
+      }
+    }
+  ]
+}
