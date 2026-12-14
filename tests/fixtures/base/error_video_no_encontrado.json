@@ -1,0 +1,9 @@
+{
+  "error": {
+    "code": 404,
+    "message": "The video identified by the <code><a href=\"/youtube/v3/docs/videos/update#id\">id</a></code> parameter could not be found.",
+    "errors": [
+      {"message": "Video not found.", "domain": "youtube.video", "reason": "videoNotFound"}
+    ]
+  }
+}

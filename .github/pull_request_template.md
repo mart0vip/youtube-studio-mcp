@@ -1,13 +1,15 @@
-## Summary
+## Qué cambia
 
-What changed?
+## Herramientas nuevas y costo de cuota
 
-## Testing
+| Herramienta | Unidades |
+|---|---|
 
-- [ ] Ran `python3 -m py_compile scripts/auth.py scripts/server.py`
-- [ ] Tested relevant MCP tool manually, if applicable
-- [ ] Confirmed no credentials or tokens are committed
+## Pruebas
 
-## Notes
+- [ ] `uv run pytest` verde
+- [ ] `uv run ruff check` limpio
+- [ ] Sin tokens, client secrets ni datos personales en el diff ni en `tests/fixtures/`
+- [ ] Si hace falta verificar contra YouTube: caso agregado a `scripts/live_smoke.py`
 
-Anything reviewers should know?
+## Pendiente

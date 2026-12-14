@@ -1,0 +1,33 @@
+# Copiá este archivo como config.toml (que está en .gitignore) y ajustalo.
+# Las rutas relativas se resuelven contra la carpeta de este archivo; "~" se expande.
+
+[canal]
+id = "UC0cTruCfd6akE5Z6h422Aqg"
+zona_horaria = "America/Argentina/Buenos_Aires"
+
+[estandar]                       # lo que hoy chequea yt.py audit
+idioma_principal = "es-419"
+traducciones = ["en-US", "pt-BR", "ar"]
+subtitulos = ["es-419", "en-US", "pt-BR", "ar"]
+mismos_capitulos = true
+
+[auth]
+client_secrets = "secrets/client_secret.json"
+token_lectura = "secrets/token-lectura.json"
+token_escritura = "secrets/token-escritura.json"
+ingresos = true                  # agrega yt-analytics-monetary.readonly
+
+[cuota]
+diaria = 10000
+aviso = 0.8
+presupuesto_por_corrida = 9600
+
+[cache]
+ruta = "secrets/cache.sqlite"   # también guarda el contador de cuota
+
+[fuente_local]
+tipo = "horacio"
+raiz = "~/Documents/Horacio"
+
+[miniaturas]
+carpeta_permitida = "~/Documents/Horacio"   # solo se leen imágenes debajo de esta carpeta

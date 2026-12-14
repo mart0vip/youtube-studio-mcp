@@ -1,0 +1,8 @@
+{
+  "access_token": "ya29.acceso-falso",
+  "created_at": 1765000000,
+  "expires_in": 3599,
+  "refresh_token": "1//refresh-falso",
+  "scope": "openid https://www.googleapis.com/auth/userinfo.email",
+  "token_type": "Bearer"
+}

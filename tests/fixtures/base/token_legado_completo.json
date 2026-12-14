@@ -1,0 +1,8 @@
+{
+  "access_token": "ya29.acceso-falso-legado",
+  "created_at": 1765000000,
+  "expires_in": 3599,
+  "refresh_token": "1//refresh-falso-legado",
+  "scope": "https://www.googleapis.com/auth/youtube https://www.googleapis.com/auth/youtube.force-ssl https://www.googleapis.com/auth/youtube.readonly https://www.googleapis.com/auth/yt-analytics.readonly",
+  "token_type": "Bearer"
+}

@@ -21,3 +21,12 @@ secrets/*
 *.log
 tmp/
 temp/
+
+# Configuración local real (versionado: config.example.toml)
+config.toml
+
+# Caché y contador de cuota
+*.sqlite
+*.sqlite-journal
+*.sqlite-wal
+*.sqlite-shm

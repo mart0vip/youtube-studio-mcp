@@ -1,22 +1,22 @@
-# Contributing
+# Cómo contribuir
 
-Thanks for helping improve YouTube Studio MCP.
+Este fork se trabaja según [docs/PLAN.md](docs/PLAN.md): una rama y un PR por línea de trabajo.
 
-## Development setup
+## Entorno
 
-1. Clone the repo.
-2. Create your own Google Cloud OAuth desktop client.
-3. Put the OAuth JSON at `secrets/client_secret.json`.
-4. Run `python3 scripts/auth.py auth`.
-5. Configure your MCP client to run `python3 scripts/server.py`.
+```bash
+uv sync                 # instala dependencias (Python >= 3.11)
+uv run pytest           # tests (sin red: todo con respx y fixtures)
+uv run ruff check       # lint
+uv run ruff format      # formato
+```
 
-## Pull requests
+## Reglas
 
-- Keep secrets, tokens, and channel-specific data out of commits.
-- Prefer small, focused changes.
-- Include clear manual test notes for YouTube API behavior.
-- Update `README.md` when changing setup steps, scopes, or available tools.
-
-## Code style
-
-This project intentionally has no third-party Python runtime dependencies. Keep new functionality standard-library only unless there is a strong reason to add a dependency.
+- Cada herramienta nueva va en `src/youtube_studio_mcp/tools/<módulo>.py` y expone
+  `register(mcp, ctx)`; `server.py` la descubre sola.
+- Las escrituras pasan por `ctx.safety.ejecutar(...)` (vista previa + `confirm`).
+- El texto de terceros sale envuelto con `untrusted.no_confiable(...)`.
+- Nada de llamadas reales a Google en los tests. Si hace falta verificar contra YouTube, se
+  agrega un caso a `scripts/live_smoke.py`.
+- Nunca se commitean `secrets/*`, `config.toml`, tokens ni bases `*.sqlite`.

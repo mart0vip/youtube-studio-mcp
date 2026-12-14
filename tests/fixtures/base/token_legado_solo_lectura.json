@@ -1,0 +1,8 @@
+{
+  "access_token": "ya29.acceso-falso-lectura",
+  "created_at": 1765000000,
+  "expires_in": 3599,
+  "refresh_token": "1//refresh-falso-lectura",
+  "scope": "https://www.googleapis.com/auth/youtube.readonly https://www.googleapis.com/auth/yt-analytics.readonly https://www.googleapis.com/auth/yt-analytics-monetary.readonly",
+  "token_type": "Bearer"
+}
