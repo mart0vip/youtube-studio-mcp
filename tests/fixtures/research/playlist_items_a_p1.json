@@ -1,0 +1,24 @@
+{
+  "kind": "youtube#playlistItemListResponse",
+  "nextPageToken": "PAG2",
+  "items": [
+    {
+      "contentDetails": {
+        "videoId": "vidA0000001",
+        "videoPublishedAt": "2026-12-10T12:00:00Z"
+      }
+    },
+    {
+      "contentDetails": {
+        "videoId": "vidA0000002",
+        "videoPublishedAt": "2026-12-01T12:00:00Z"
+      }
+    },
+    {
+      "contentDetails": {
+        "videoId": "vidA0000003",
+        "videoPublishedAt": "2026-11-20T12:00:00Z"
+      }
+    }
+  ]
+}

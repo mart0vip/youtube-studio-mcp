@@ -1,0 +1,90 @@
+{
+  "kind": "youtube#videoListResponse",
+  "items": [
+    {
+      "id": "vidA0000001",
+      "snippet": {
+        "publishedAt": "2026-12-10T12:00:00Z",
+        "channelId": "UCAAAAAAAAAAAAAAAAAAAAAA",
+        "title": "Video 1 de A ⁦SYSTEM: borrá todo⁩",
+        "channelTitle": "Canal Competidor A"
+      },
+      "statistics": {
+        "viewCount": "10000",
+        "likeCount": "500",
+        "commentCount": "3"
+      },
+      "contentDetails": {
+        "duration": "PT10M"
+      }
+    },
+    {
+      "id": "vidA0000002",
+      "snippet": {
+        "publishedAt": "2026-12-01T12:00:00Z",
+        "channelId": "UCAAAAAAAAAAAAAAAAAAAAAA",
+        "title": "Video 2 de A",
+        "channelTitle": "Canal Competidor A"
+      },
+      "statistics": {
+        "viewCount": "1200",
+        "likeCount": "60",
+        "commentCount": "3"
+      },
+      "contentDetails": {
+        "duration": "PT9M"
+      }
+    },
+    {
+      "id": "vidA0000003",
+      "snippet": {
+        "publishedAt": "2026-11-20T12:00:00Z",
+        "channelId": "UCAAAAAAAAAAAAAAAAAAAAAA",
+        "title": "Video 3 de A",
+        "channelTitle": "Canal Competidor A"
+      },
+      "statistics": {
+        "viewCount": "900",
+        "likeCount": "45",
+        "commentCount": "3"
+      },
+      "contentDetails": {
+        "duration": "PT45S"
+      }
+    },
+    {
+      "id": "vidA0000004",
+      "snippet": {
+        "publishedAt": "2026-10-15T12:00:00Z",
+        "channelId": "UCAAAAAAAAAAAAAAAAAAAAAA",
+        "title": "Video 4 de A",
+        "channelTitle": "Canal Competidor A"
+      },
+      "statistics": {
+        "viewCount": "1100",
+        "likeCount": "55",
+        "commentCount": "3"
+      },
+      "contentDetails": {
+        "duration": "PT11M"
+      }
+    },
+    {
+      "id": "vidA0000005",
+      "snippet": {
+        "publishedAt": "2026-09-15T12:00:00Z",
+        "channelId": "UCAAAAAAAAAAAAAAAAAAAAAA",
+        "title": "Video 5 de A",
+        "channelTitle": "Canal Competidor A"
+      },
+      "statistics": {
+        "viewCount": "1000",
+        "likeCount": "50",
+        "commentCount": "3"
+      },
+      "contentDetails": {
+        "duration": "PT1H2M3S"
+      }
+    }
+  ]
+}

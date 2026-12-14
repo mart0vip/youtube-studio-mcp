@@ -1,0 +1,26 @@
+{
+  "kind": "youtube#videoListResponse",
+  "items": [
+    {
+      "id": "vidBusq0001",
+      "statistics": {
+        "viewCount": "15000",
+        "likeCount": "900",
+        "commentCount": "40"
+      },
+      "contentDetails": {
+        "duration": "PT12M30S"
+      }
+    },
+    {
+      "id": "vidBusq0002",
+      "statistics": {
+        "viewCount": "3000",
+        "commentCount": "5"
+      },
+      "contentDetails": {
+        "duration": "PT58S"
+      }
+    }
+  ]
+}

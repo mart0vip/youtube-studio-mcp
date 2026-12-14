@@ -1,0 +1,26 @@
+{
+  "kind": "youtube#channelListResponse",
+  "pageInfo": {
+    "totalResults": 1
+  },
+  "items": [
+    {
+      "id": "UCBBBBBBBBBBBBBBBBBBBBBB",
+      "snippet": {
+        "title": "Canal B",
+        "customUrl": "@canalb",
+        "publishedAt": "2020-01-01T00:00:00Z"
+      },
+      "statistics": {
+        "viewCount": "800000",
+        "videoCount": "120",
+        "hiddenSubscriberCount": true
+      },
+      "contentDetails": {
+        "relatedPlaylists": {
+          "uploads": "UUBBBBBBBBBBBBBBBBBBBBBB"
+        }
+      }
+    }
+  ]
+}
