@@ -4,6 +4,7 @@ import respx
 from youtube_studio_mcp.client import DATA_API, CuotaAgotada
 from youtube_studio_mcp.safety import (
     CanalIncorrecto,
+    ConfirmacionInvalida,
     CorridaDetenida,
     CuotaInsuficiente,
     PresupuestoAgotado,
@@ -46,6 +47,13 @@ def _args(ctx, aplicar, **extra):
     return base
 
 
+async def _confirmar(ctx, aplicar, **extra):
+    """Pide la vista previa y confirma con su token, como haría el modelo."""
+    previa = await ctx.safety.ejecutar(confirmacion=None, **_args(ctx, aplicar, **extra))
+    token = previa.token_confirmacion or "0.sin-cambios"
+    return await ctx.safety.ejecutar(confirmacion=token, **_args(ctx, aplicar, **extra))
+
+
 pytestmark = pytest.mark.anyio
 
 
@@ -55,21 +63,20 @@ async def test_sin_confirm_no_ejecuta_y_muestra_diff_y_costo(ctx):
     async def aplicar(corrida):
         llamadas.append(1)
 
-    r = await ctx.safety.ejecutar(confirm=False, **_args(ctx, aplicar))
+    r = await ctx.safety.ejecutar(confirmacion=None, **_args(ctx, aplicar))
     assert isinstance(r, VistaPrevia)
     assert not llamadas
     assert r.costo_estimado == 50 and r.alcanza_la_cuota
     assert r.cambios[0].campo == "title"
-    assert "confirm: true" in r.mensaje
+    assert "token_confirmacion" in r.mensaje
+    assert r.token_confirmacion and r.vence_en_segundos == 900
 
 
 async def test_sin_cambios_no_escribe_ni_con_confirm(ctx):
     async def aplicar(corrida):  # pragma: no cover
         raise AssertionError("no debería llamarse")
 
-    r = await ctx.safety.ejecutar(
-        confirm=True, **_args(ctx, aplicar, antes={"title": "X"}, despues={"title": "X"})
-    )
+    r = await _confirmar(ctx, aplicar, antes={"title": "X"}, despues={"title": "X"})
     assert isinstance(r, ResultadoEscritura) and not r.aplicado
 
 
@@ -89,12 +96,12 @@ async def test_confirm_verifica_canal_y_aplica(ctx, config):
             ),
         )
 
-    r = await ctx.safety.ejecutar(confirm=True, **_args(ctx, aplicar))
+    r = await _confirmar(ctx, aplicar)
     assert isinstance(r, ResultadoEscritura) and r.aplicado
     assert r.unidades_gastadas == 50 and r.resultado == {"id": "vid123"}
     assert canal.call_count == 1 and update.call_count == 1
     # la guarda queda recordada: la segunda escritura no vuelve a consultar el canal
-    await ctx.safety.ejecutar(confirm=True, **_args(ctx, aplicar))
+    await _confirmar(ctx, aplicar)
     assert canal.call_count == 1
 
 
@@ -110,7 +117,7 @@ async def test_guarda_de_canal_frena_si_el_token_es_de_otro_canal(ctx, config):
         raise AssertionError("no debería llamarse")
 
     with pytest.raises(CanalIncorrecto, match="UCxxxxxxxxxxxxxxxxxxxxxx"):
-        await ctx.safety.ejecutar(confirm=True, **_args(ctx, aplicar))
+        await _confirmar(ctx, aplicar)
     assert not update.called
 
 
@@ -164,9 +171,7 @@ async def test_escritura_mas_cara_que_el_presupuesto_no_arranca(ctx):
         raise AssertionError
 
     with pytest.raises(PresupuestoAgotado):
-        await ctx.safety.ejecutar(
-            confirm=True, presupuesto=100, **_args(ctx, aplicar, operaciones=["captions.insert"])
-        )
+        await _confirmar(ctx, aplicar, presupuesto=100, operaciones=["captions.insert"])
 
 
 async def test_sin_cuota_local_no_arranca(ctx):
@@ -176,10 +181,60 @@ async def test_sin_cuota_local_no_arranca(ctx):
         raise AssertionError
 
     previa = await ctx.safety.ejecutar(
-        confirm=False, **_args(ctx, aplicar, operaciones=["captions.insert"])
+        confirmacion=None, **_args(ctx, aplicar, operaciones=["captions.insert"])
     )
     assert not previa.alcanza_la_cuota and "quedan 100" in previa.mensaje
     with pytest.raises(CuotaInsuficiente):
         await ctx.safety.ejecutar(
-            confirm=True, **_args(ctx, aplicar, operaciones=["captions.insert"])
+            confirmacion=previa.token_confirmacion,
+            **_args(ctx, aplicar, operaciones=["captions.insert"]),
         )
+
+
+async def _no_aplicar(corrida):  # pragma: no cover
+    raise AssertionError("no debería llamarse")
+
+
+@pytest.mark.parametrize("token", [None, "", "basura", "123", "abc.def"])
+async def test_confirmacion_sin_vista_previa_no_aplica(ctx, token):
+    if token is None:
+        r = await ctx.safety.ejecutar(confirmacion=None, **_args(ctx, _no_aplicar))
+        assert isinstance(r, VistaPrevia)
+        return
+    with pytest.raises(ConfirmacionInvalida):
+        await ctx.safety.ejecutar(confirmacion=token, **_args(ctx, _no_aplicar))
+
+
+async def test_token_de_otro_diff_no_sirve(ctx):
+    previa = await ctx.safety.ejecutar(confirmacion=None, **_args(ctx, _no_aplicar))
+    with pytest.raises(ConfirmacionInvalida, match="no corresponde"):
+        await ctx.safety.ejecutar(
+            confirmacion=previa.token_confirmacion,
+            **_args(ctx, _no_aplicar, despues={"title": "Otro título"}),
+        )
+    with pytest.raises(ConfirmacionInvalida, match="no corresponde"):
+        await ctx.safety.ejecutar(
+            confirmacion=previa.token_confirmacion,
+            **_args(ctx, _no_aplicar, objetivo="otroVideo"),
+        )
+
+
+async def test_token_vencido_y_del_futuro(ctx):
+    previa = ctx.safety.vista_previa(
+        accion="a", objetivo="o", antes={"x": 1}, despues={"x": 2}, operaciones=["videos.update"]
+    )
+    viejo = ctx.safety._token(previa, ahora=1_000)
+    with pytest.raises(ConfirmacionInvalida, match="venció"):
+        ctx.safety.verificar_confirmacion(previa, viejo, ahora=1_000 + 901)
+    ctx.safety.verificar_confirmacion(previa, viejo, ahora=1_000 + 900)
+    with pytest.raises(ConfirmacionInvalida, match="venció"):
+        ctx.safety.verificar_confirmacion(previa, viejo, ahora=999)
+
+
+async def test_token_de_otro_proceso_no_sirve(ctx, config):
+    from youtube_studio_mcp.safety import Seguridad
+
+    previa = await ctx.safety.ejecutar(confirmacion=None, **_args(ctx, _no_aplicar))
+    otra = Seguridad(config, ctx.quota)
+    with pytest.raises(ConfirmacionInvalida):
+        await otra.ejecutar(confirmacion=previa.token_confirmacion, **_args(ctx, _no_aplicar))

@@ -4,7 +4,9 @@ Vista previa/confirmación, presupuesto por corrida y guarda de canal.
 
 Uso típico desde una herramienta de escritura (línea D):
 
-    async def youtube_update_video(video_id: str, titulo: str | None = None, confirm: bool = False):
+    async def youtube_update_video(
+        video_id: str, titulo: str | None = None, confirmacion: str | None = None
+    ):
         antes = ...  # estado actual leído de la API
         despues = ...  # estado propuesto
         async def aplicar(corrida):
@@ -13,16 +15,25 @@ Uso típico desde una herramienta de escritura (línea D):
                 lambda: ctx.client.escritura.data("videos.update", params=..., cuerpo=...),
             )
         return (await ctx.safety.ejecutar(
-            confirm=confirm, accion="actualizar video", objetivo=video_id,
+            confirmacion=confirmacion, accion="actualizar video", objetivo=video_id,
             antes=antes, despues=despues, operaciones=["videos.update"],
             aplicar=aplicar, cliente=ctx.client.escritura,
         )).model_dump()
 
-Sin `confirm=True` no se toca nada: se devuelve el diff y el costo estimado.
+Sin `confirmacion` no se toca nada: se devuelve el diff, el costo estimado y un
+`token_confirmacion`. Para aplicar hay que repetir la llamada con ese token. El token está
+firmado (HMAC con una clave que vive solo en este proceso), atado a ese diff exacto y vence en
+15 minutos: así no se puede saltar la vista previa, y si el estado en YouTube cambió entre la
+vista previa y la confirmación, el diff ya no coincide y no se aplica nada.
 """
 
 from __future__ import annotations
 
+import hashlib
+import hmac
+import json
+import secrets
+import time
 from collections.abc import Awaitable, Callable
 from typing import Any, TypeVar
 
@@ -36,8 +47,10 @@ from .quota import ContadorDeCuota, costo, costo_total
 T = TypeVar("T")
 
 MENSAJE_VISTA_PREVIA = (
-    "Vista previa: no se cambió nada. Para aplicarlo, repetí la llamada con confirm: true."
+    "Vista previa: no se cambió nada. Mostrale estos cambios al usuario y, solo si los aprueba, "
+    "repetí la llamada con los mismos argumentos y confirmacion igual a token_confirmacion."
 )
+TTL_CONFIRMACION = 15 * 60
 
 
 # --------------------------------------------------------------------------------------------
@@ -61,6 +74,10 @@ class CuotaInsuficiente(ErrorDeSeguridad):
 
 
 class CorridaDetenida(ErrorDeSeguridad):
+    pass
+
+
+class ConfirmacionInvalida(ErrorDeSeguridad):
     pass
 
 
@@ -105,7 +122,8 @@ class VistaPrevia(BaseModel):
     costo_estimado: int
     cuota_restante: int
     alcanza_la_cuota: bool
-    confirmado: bool = False
+    token_confirmacion: str | None = None
+    vence_en_segundos: int | None = None
     mensaje: str
 
 
@@ -167,6 +185,47 @@ class Seguridad:
         self.config = config
         self.cuota = cuota
         self._canal_por_perfil: dict[str, str] = {}
+        self._clave = secrets.token_bytes(32)
+
+    def _firma(self, previa: VistaPrevia, emitido: int) -> str:
+        datos = json.dumps(
+            {
+                "accion": previa.accion,
+                "objetivo": previa.objetivo,
+                "cambios": [c.model_dump() for c in previa.cambios],
+                "operaciones": previa.operaciones,
+                "emitido": emitido,
+            },
+            sort_keys=True,
+            default=str,
+            ensure_ascii=False,
+        ).encode("utf-8")
+        return hmac.new(self._clave, datos, hashlib.sha256).hexdigest()[:32]
+
+    def _token(self, previa: VistaPrevia, ahora: int | None = None) -> str:
+        emitido = int(time.time()) if ahora is None else ahora
+        return f"{emitido}.{self._firma(previa, emitido)}"
+
+    def verificar_confirmacion(
+        self, previa: VistaPrevia, token: str, ahora: int | None = None
+    ) -> None:
+        """Acepta el token solo si lo emitió este proceso para este mismo diff y no venció."""
+        actual = int(time.time()) if ahora is None else ahora
+        emitido_txt, _, firma = token.partition(".")
+        if not emitido_txt.isdigit() or not firma:
+            raise ConfirmacionInvalida(
+                "Token de confirmación mal formado. Pedí una vista previa nueva."
+            )
+        emitido = int(emitido_txt)
+        if not 0 <= actual - emitido <= TTL_CONFIRMACION:
+            raise ConfirmacionInvalida(
+                "El token de confirmación venció. Pedí una vista previa nueva."
+            )
+        if not hmac.compare_digest(firma, self._firma(previa, emitido)):
+            raise ConfirmacionInvalida(
+                "El token de confirmación no corresponde a estos cambios (o el video cambió "
+                "desde la vista previa, o el servidor se reinició). Pedí una vista previa nueva."
+            )
 
     def vista_previa(
         self,
@@ -185,7 +244,7 @@ class Seguridad:
         )
         if cambios and estimado > restante:
             mensaje += f" Ojo: cuesta {estimado} u. y quedan {restante} hoy."
-        return VistaPrevia(
+        previa = VistaPrevia(
             accion=accion,
             objetivo=objetivo,
             cambios=cambios,
@@ -196,6 +255,10 @@ class Seguridad:
             alcanza_la_cuota=estimado <= restante,
             mensaje=mensaje,
         )
+        if cambios:
+            previa.token_confirmacion = self._token(previa)
+            previa.vence_en_segundos = TTL_CONFIRMACION
+        return previa
 
     def corrida(self, presupuesto: int | None = None) -> Corrida:
         tope = self.config.cuota.presupuesto_por_corrida
@@ -223,7 +286,7 @@ class Seguridad:
     async def ejecutar(
         self,
         *,
-        confirm: bool,
+        confirmacion: str | None,
         accion: str,
         objetivo: str,
         antes: dict[str, Any],
@@ -233,12 +296,12 @@ class Seguridad:
         cliente: ClienteYouTube,
         presupuesto: int | None = None,
     ) -> VistaPrevia | ResultadoEscritura:
-        """Sin `confirm` devuelve la vista previa. Con `confirm`, verifica canal, cuota y
-        presupuesto, y recién entonces llama a `aplicar(corrida)`."""
+        """Sin `confirmacion` devuelve la vista previa. Con `confirmacion`, verifica el token,
+        canal, cuota y presupuesto, y recién entonces llama a `aplicar(corrida)`."""
         previa = self.vista_previa(
             accion=accion, objetivo=objetivo, antes=antes, despues=despues, operaciones=operaciones
         )
-        if not confirm:
+        if confirmacion is None:
             return previa
         if previa.sin_cambios:
             return ResultadoEscritura(
@@ -250,6 +313,7 @@ class Seguridad:
                 aplicado=False,
                 mensaje="No hay cambios: no se escribió nada.",
             )
+        self.verificar_confirmacion(previa, confirmacion)
         if not previa.alcanza_la_cuota:
             raise CuotaInsuficiente(
                 f"{accion} cuesta {previa.costo_estimado} u. y quedan {previa.cuota_restante} "

@@ -84,8 +84,9 @@ class ContentSource(Protocol):
     def thumbnails(self, v: LocalVideo) -> list[Path]: ...
 
     def record_upload(
-        self, v: LocalVideo, data: dict[str, Any], confirm: bool = False
+        self, v: LocalVideo, data: dict[str, Any], confirmacion: str | None = None
     ) -> VistaPreviaLocal:
-        """Única escritura permitida: `subida.json` del video. Sin `confirm` solo devuelve el
-        diff; con `confirm` escribe y devuelve `aplicado=True`."""
+        """Única escritura permitida: `subida.json` del video. Sin `confirmacion` solo devuelve
+        el diff y un token (usar `Seguridad.vista_previa` / `verificar_confirmacion`); con el
+        token válido escribe y devuelve `aplicado=True`."""
         ...

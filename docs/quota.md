@@ -37,8 +37,11 @@ pide agregarla a `COSTOS`.
 
 Toda escritura pasa por `safety.py`:
 
-1. Sin `confirm: true` devuelve una **vista previa**: diff antes → después y costo estimado.
-2. Con `confirm: true`, antes de tocar nada:
+1. Sin `confirmacion` devuelve una **vista previa**: diff antes → después, costo estimado y un
+   `token_confirmacion` firmado, atado a ese diff exacto y válido por 15 minutos.
+2. Con `confirmacion` (el token de la vista previa), antes de tocar nada:
+   - si el token no corresponde a este diff, venció o es de otro proceso del servidor, no
+     arranca (hay que pedir una vista previa nueva);
    - si el costo estimado supera lo que queda en el contador local, no arranca;
    - si supera el **presupuesto por corrida** (`[cuota].presupuesto_por_corrida`, 9600 por
      defecto), no arranca;
