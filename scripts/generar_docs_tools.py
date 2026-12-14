@@ -76,6 +76,17 @@ GRUPOS = [
             "youtube_post_comment",
         ),
     ),
+    (
+        "Publicación (línea E) — paquete.json; las que escriben, con vista previa y token",
+        (
+            "youtube_package_check",
+            "youtube_upload",
+            "youtube_adopt_draft",
+            "youtube_schedule",
+            "youtube_playlist_ensure",
+            "youtube_verify",
+        ),
+    ),
 ]
 
 

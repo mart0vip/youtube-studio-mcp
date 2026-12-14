@@ -90,6 +90,10 @@ class ErrorDeRed(ErrorYouTubeStudio):
     pass
 
 
+class SesionDeSubidaVencida(ErrorDeAPI):
+    """La URI de una subida reanudable ya no sirve (404/410). Agregado por la línea E."""
+
+
 _RAZONES_CUOTA = {"quotaExceeded", "dailyLimitExceeded", "dailyLimitExceededUnreg"}
 _RAZONES_VELOCIDAD = {"rateLimitExceeded", "userRateLimitExceeded"}
 
@@ -241,6 +245,112 @@ class ClienteYouTube:
         if not resp.content:
             return {}
         return resp.json()
+
+    # ----------------------------------------------------------------------------------------
+    # Subida reanudable (agregado por la línea E)
+
+    async def iniciar_subida_reanudable(
+        self,
+        operacion: str,
+        *,
+        metadatos: Any,
+        tamano: int,
+        tipo: str,
+        params: dict[str, Any] | None = None,
+    ) -> str:
+        """Abre una sesión de subida reanudable (`uploadType=resumable`) y devuelve su URI.
+
+        Es el único pedido de la subida que se cobra (ej. `videos.insert`, 1600 u.); los trozos
+        que se mandan después a la URI no vuelven a descontar cuota. La URI vale una semana.
+        """
+        costo(operacion)
+        recurso, _, metodo = operacion.partition(".")
+        if metodo != "insert":
+            raise ValueError(f"subida reanudable no soportada: {operacion}")
+        resp = await self.pedir(
+            "POST",
+            f"{UPLOAD_API}/{recurso}",
+            operacion=operacion,
+            params={**(params or {}), "uploadType": "resumable"},
+            json=metadatos,
+            headers={
+                "X-Upload-Content-Length": str(tamano),
+                "X-Upload-Content-Type": tipo,
+            },
+        )
+        uri = resp.headers.get("Location")
+        if not uri:
+            raise ErrorDeAPI(
+                resp.status_code, None, "Google no devolvió la URI de la sesión", operacion
+            )
+        return uri
+
+    async def _pedido_de_sesion(
+        self, uri: str, content: bytes, headers: dict[str, str], operacion: str
+    ) -> httpx.Response:
+        """PUT a una URI de sesión: sin cuota, con un reintento si el token venció."""
+        for intento in range(2):
+            token = await self.tokens.access_token(forzar_refresco=intento > 0)
+            try:
+                resp = await self.http.request(
+                    "PUT",
+                    uri,
+                    content=content,
+                    headers={"Authorization": f"Bearer {token}", **headers},
+                )
+            except httpx.HTTPError as exc:
+                raise ErrorDeRed(
+                    f"{operacion}: se cortó la conexión con Google ({exc.__class__.__name__}). "
+                    "La sesión de subida queda guardada para reanudar."
+                ) from exc
+            if resp.status_code == 401 and intento == 0:
+                continue
+            return resp
+        return resp  # pragma: no cover
+
+    @staticmethod
+    def _siguiente_byte(resp: httpx.Response) -> int:
+        """Con un 308, el header `Range: bytes=0-N` dice que ya llegaron N+1 bytes."""
+        rango = resp.headers.get("Range")
+        if not rango:
+            return 0
+        return int(rango.rsplit("-", 1)[-1]) + 1
+
+    def _resultado_de_sesion(
+        self, resp: httpx.Response, operacion: str
+    ) -> tuple[int | None, dict[str, Any] | None]:
+        if resp.status_code == 308:
+            return self._siguiente_byte(resp), None
+        if resp.status_code in (200, 201):
+            return None, (resp.json() if resp.content else {})
+        if resp.status_code in (404, 410):
+            raise SesionDeSubidaVencida(
+                resp.status_code,
+                None,
+                "la sesión de subida venció o no existe; hay que empezar la subida de nuevo",
+                operacion,
+            )
+        raise error_desde_respuesta(resp, operacion)
+
+    async def estado_subida(
+        self, uri: str, total: int, operacion: str = "videos.insert"
+    ) -> tuple[int | None, dict[str, Any] | None]:
+        """Pregunta cuánto llegó de una sesión: `(siguiente_byte, None)` si falta, o
+        `(None, recurso)` si ya terminó. No consume cuota."""
+        resp = await self._pedido_de_sesion(
+            uri, b"", {"Content-Range": f"bytes */{total}"}, operacion
+        )
+        return self._resultado_de_sesion(resp, operacion)
+
+    async def enviar_trozo(
+        self, uri: str, datos: bytes, inicio: int, total: int, operacion: str = "videos.insert"
+    ) -> tuple[int | None, dict[str, Any] | None]:
+        """Manda un trozo de la sesión. Devuelve como `estado_subida`. No consume cuota."""
+        fin = inicio + len(datos) - 1
+        resp = await self._pedido_de_sesion(
+            uri, datos, {"Content-Range": f"bytes {inicio}-{fin}/{total}"}, operacion
+        )
+        return self._resultado_de_sesion(resp, operacion)
 
     async def analytics(self, params: dict[str, Any]) -> dict[str, Any]:
         """`reports.query` de YouTube Analytics (no consume cuota de la Data API)."""
