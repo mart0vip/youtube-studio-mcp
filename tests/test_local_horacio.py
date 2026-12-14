@@ -270,9 +270,11 @@ def test_no_escribe_nada_en_la_raiz(fuente, raiz: Path):
     assert sorted((p, p.stat().st_mtime_ns) for p in raiz.rglob("*")) == antes
 
 
-def test_record_upload_queda_para_la_linea_e(fuente):
+def test_record_upload_sin_seguridad_no_escribe(fuente):
+    # record_upload se prueba entero en test_record_upload.py (línea E); sin la Seguridad del
+    # servidor no firma tokens ni escribe.
     v = fuente.videos()[0]
-    with pytest.raises(ErrorYouTubeStudio, match="línea E"):
+    with pytest.raises(ErrorYouTubeStudio, match="Seguridad"):
         fuente.record_upload(v, {"video": "x"})
 
 

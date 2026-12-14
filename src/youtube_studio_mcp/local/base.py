@@ -7,9 +7,12 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Literal, Protocol, runtime_checkable
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel
 
+from ..paquete import Paquete  # esquema real (línea E); se reexporta acá
 from ..safety import CampoCambiado
+
+__all__ = ["ContentSource", "LocalVideo", "Paquete", "Segmento", "Transcript", "VistaPreviaLocal"]
 
 
 @dataclass(frozen=True)
@@ -44,23 +47,20 @@ class Transcript:
         return bool(self.segmentos)
 
 
-class Paquete(BaseModel):
-    """Lugar reservado para el esquema de `paquete.json` (plan §6).
-
-    El esquema completo y su validación los define la línea E (`docs/paquete.md`); hasta
-    entonces se aceptan campos libres para que los adaptadores puedan devolverlo.
-    """
-
-    model_config = ConfigDict(extra="allow")
-
-
 class VistaPreviaLocal(BaseModel):
-    """Resultado de una escritura local (la única es `subida.json`)."""
+    """Resultado de una escritura local (la única es `subida.json`).
+
+    Sin confirmación trae `token_confirmacion` (firmado, atado al diff, de un solo uso); con
+    confirmación, `aplicado=True` y la ruta del respaldo del archivo anterior si había uno.
+    """
 
     ruta: Path
     cambios: list[CampoCambiado]
     aplicado: bool
     mensaje: str
+    token_confirmacion: str | None = None  # agregado por la línea E
+    vence_en_segundos: int | None = None  # agregado por la línea E
+    respaldo: str | None = None  # agregado por la línea E
 
 
 @runtime_checkable

@@ -7,8 +7,10 @@ terminados (y los borra del disco). Por eso:
   la estructura del 2026-12-14); acá no hay rutas fijas.
 - Nada se lee al crear el adaptador; cada `videos()` vuelve a mirar el disco. Lo que falta se
   saltea y queda anotado en `diagnostico()`, nunca rompe.
-- Nunca se escribe en el repo. Las coincidencias de Catamarca confirmadas a mano se guardan en
-  la base SQLite de la caché (`CoincidenciasCatamarca`).
+- Lo único que se escribe en el repo es `subida.json` (línea E, `record_upload`), con vista
+  previa, token de confirmación, respaldo del anterior y escritura atómica. Las coincidencias
+  de Catamarca confirmadas a mano se guardan en la base SQLite de la caché
+  (`CoincidenciasCatamarca`).
 
 De dónde sale cada cosa (en orden de prioridad para el título):
 1. `indices_youtube` (lista `{id, titulo, estado, fecha, duracion}` leída de YouTube).
@@ -31,8 +33,10 @@ import csv
 import fnmatch
 import hashlib
 import json
+import os
 import re
 import sqlite3
+import tempfile
 import threading
 import unicodedata
 from dataclasses import dataclass, field
@@ -43,6 +47,9 @@ from typing import Any
 
 from ..config import Config, FuenteLocal
 from ..errores import ErrorYouTubeStudio
+from ..paquete import cargar_paquete
+from ..safety import ConfirmacionInvalida, Seguridad
+from ..tools.write import guardar_respaldo
 from .base import LocalVideo, Paquete, Segmento, Transcript, VistaPreviaLocal
 
 # Sufijo de idioma en los nombres de subtítulos → código de YouTube.
@@ -83,6 +90,21 @@ _VACIAS = {
 
 class SinImplementar(ErrorYouTubeStudio):
     pass
+
+
+class ErrorDeSubida(ErrorYouTubeStudio):
+    pass
+
+
+NOMBRE_SUBIDA = "subida.json"
+# Campos de subida.json: los que ya escriben los subir*.py de las series, más `publish_at` y
+# `estado` (línea E).
+CAMPOS_SUBIDA = frozenset(
+    {
+        "video", "privacidad", "subido", "miniatura", "lista", "subtitulos", "verificado",
+        "metadatos", "sale", "nota", "publish_at", "estado",
+    }
+)  # fmt: skip
 
 
 # --------------------------------------------------------------------------------------------
@@ -350,10 +372,18 @@ class _Acumulador:
 class FuenteHoracio:
     """`ContentSource` del repo de Horacio. Ver el docstring del módulo."""
 
-    def __init__(self, raiz: Path, ajustes: FuenteLocal, ruta_cache: Path):
+    def __init__(
+        self,
+        raiz: Path,
+        ajustes: FuenteLocal,
+        ruta_cache: Path,
+        seguridad: Seguridad | None = None,
+    ):
         self.raiz = raiz
         self.ajustes = ajustes
         self.coincidencias = CoincidenciasCatamarca(ruta_cache)
+        self.seguridad = seguridad
+        self._tokens_usados: set[str] = set()
         self._diagnostico: dict[str, Any] = {}
 
     # --- utilidades de rutas
@@ -830,10 +860,11 @@ class FuenteHoracio:
         return None
 
     def package(self, v: LocalVideo) -> Paquete | None:
-        ruta = v.carpeta / "paquete.json"
+        """El `paquete.json` de la carpeta del video, o `None` si no hay o no cumple el esquema
+        (para ver por qué, `youtube_package_check`)."""
         try:
-            return Paquete.model_validate(json.loads(ruta.read_text(encoding="utf-8")))
-        except (OSError, ValueError):
+            return cargar_paquete(v.carpeta / "paquete.json")
+        except ErrorYouTubeStudio:
             return None
 
     def thumbnails(self, v: LocalVideo) -> list[Path]:
@@ -848,13 +879,146 @@ class FuenteHoracio:
                     salida.append(p)
         return list(dict.fromkeys(salida))
 
+    # --- única escritura: subida.json (línea E)
+
+    def usar_seguridad(self, seguridad: Seguridad) -> None:
+        """La herramienta de publicación le pasa la `Seguridad` del servidor: con ella se firman
+        los tokens de confirmación y se ubica la carpeta de respaldos."""
+        self.seguridad = seguridad
+
+    def _seguridad(self) -> Seguridad:
+        if self.seguridad is None:
+            raise SinImplementar(
+                "No hay Seguridad configurada para escribir subida.json (falta usar_seguridad). "
+                "No se escribió nada."
+            )
+        return self.seguridad
+
+    def ruta_subida(self, v: LocalVideo) -> Path:
+        """`subida.json` en la carpeta del video. Solo dentro de la raíz y fuera de lo ignorado."""
+        carpeta = v.carpeta
+        if not carpeta.is_dir():
+            raise ErrorDeSubida(f"La carpeta {carpeta} no existe: no hay dónde anotar la subida.")
+        if (
+            carpeta.is_symlink()
+            or self._ignorado(carpeta.resolve())
+            or not carpeta.resolve().is_relative_to(self.raiz.resolve())
+        ):
+            raise ErrorDeSubida(
+                f"{carpeta} está fuera del repo ({self.raiz}) o en una carpeta ignorada: "
+                "no escribo."
+            )
+        ruta = carpeta / NOMBRE_SUBIDA
+        if ruta.is_symlink():
+            raise ErrorDeSubida(f"{ruta} es un enlace simbólico: no lo sigo.")
+        return ruta
+
+    def leer_subida(self, v: LocalVideo) -> dict[str, Any]:
+        ruta = v.carpeta / NOMBRE_SUBIDA
+        if not ruta.is_file():
+            return {}
+        try:
+            datos = json.loads(ruta.read_text(encoding="utf-8"))
+        except (OSError, ValueError) as exc:
+            raise ErrorDeSubida(f"{ruta} no se puede leer ({exc.__class__.__name__}).") from exc
+        if not isinstance(datos, dict):
+            raise ErrorDeSubida(f"{ruta} no tiene un objeto JSON.")
+        return datos
+
+    @staticmethod
+    def combinar_subida(antes: dict[str, Any], data: dict[str, Any]) -> dict[str, Any]:
+        """Lo que quedaría en subida.json: se conservan las claves que ya estaban (el formato de
+        los `subir*.py`) y `subtitulos` se combina por idioma."""
+        desconocidas = sorted(set(data) - CAMPOS_SUBIDA)
+        if desconocidas:
+            raise ErrorDeSubida(
+                f"subida.json no lleva {', '.join(desconocidas)}; campos permitidos: "
+                f"{', '.join(sorted(CAMPOS_SUBIDA))}."
+            )
+        despues = dict(antes)
+        for clave, valor in data.items():
+            if clave == "subtitulos" and isinstance(valor, dict):
+                previos = (
+                    antes.get("subtitulos") if isinstance(antes.get("subtitulos"), dict) else {}
+                )
+                despues["subtitulos"] = {**previos, **valor}
+            elif valor is None:
+                despues.pop(clave, None)
+            else:
+                despues[clave] = valor
+        return despues
+
     def record_upload(
         self, v: LocalVideo, data: dict[str, Any], confirmacion: str | None = None
     ) -> VistaPreviaLocal:
-        raise SinImplementar(
-            "Registrar la subida en subida.json es parte de la línea E (publicación); todavía "
-            "no está implementado. No se escribió nada en el repo."
+        """Anota la subida en `<carpeta>/subida.json` (la única escritura en el repo).
+
+        Sin `confirmacion` devuelve el diff y un token firmado; con el token (de un solo uso,
+        15 min) respalda el archivo anterior en `secrets/respaldos/` y escribe de forma atómica.
+        """
+        seguridad = self._seguridad()
+        ruta = self.ruta_subida(v)
+        antes = self.leer_subida(v)
+        despues = self.combinar_subida(antes, data)
+        previa = seguridad.vista_previa(
+            accion="registrar subida",
+            objetivo=str(ruta),
+            antes=antes,
+            despues=despues,
+            operaciones=[],
         )
+        if confirmacion is None or previa.sin_cambios:
+            return VistaPreviaLocal(
+                ruta=ruta,
+                cambios=previa.cambios,
+                aplicado=False,
+                mensaje=previa.mensaje,
+                token_confirmacion=previa.token_confirmacion,
+                vence_en_segundos=previa.vence_en_segundos,
+            )
+        if confirmacion in self._tokens_usados:
+            raise ConfirmacionInvalida(
+                "Ese token de confirmación ya se usó. Pedí una vista previa nueva."
+            )
+        seguridad.verificar_confirmacion(previa, confirmacion)
+        self._tokens_usados.add(confirmacion)
+        respaldo = self.guardar_subida(v, despues, antes=antes)
+        return VistaPreviaLocal(
+            ruta=ruta,
+            cambios=previa.cambios,
+            aplicado=True,
+            mensaje="subida.json actualizado.",
+            respaldo=respaldo,
+        )
+
+    def guardar_subida(
+        self, v: LocalVideo, datos: dict[str, Any], antes: dict[str, Any] | None = None
+    ) -> str | None:
+        """Escribe subida.json ya confirmado: respaldo del anterior + escritura atómica.
+
+        Solo la llaman `record_upload` (después de verificar el token) y las herramientas de
+        publicación, cuya confirmación ya cubre este paso. Devuelve la ruta del respaldo.
+        """
+        seguridad = self._seguridad()
+        ruta = self.ruta_subida(v)
+        respaldo = None
+        if ruta.exists():
+            previo = antes if antes is not None else self.leer_subida(v)
+            objetivo = str(previo.get("video") or v.youtube_id or v.carpeta.name)
+            respaldo = str(guardar_respaldo(seguridad.config, objetivo, "subida_json", previo))
+        texto = json.dumps(datos, ensure_ascii=False, indent=1)
+        fd, temporal = tempfile.mkstemp(prefix=".subida-", suffix=".tmp", dir=ruta.parent)
+        try:
+            with os.fdopen(fd, "w", encoding="utf-8") as fh:
+                fh.write(texto)
+                fh.flush()
+                os.fsync(fh.fileno())
+            os.chmod(temporal, 0o644)
+            os.replace(temporal, ruta)
+        except BaseException:
+            Path(temporal).unlink(missing_ok=True)
+            raise
+        return respaldo
 
 
 def crear(config: Config) -> FuenteHoracio:
