@@ -14,8 +14,10 @@ una decisión, gana la decisión; avisá en el PR.
 
 1. **Solo lectura por defecto.** El token de lectura es el que se usa salvo que una herramienta de
    escritura pida el de escritura.
-2. **Toda escritura pasa por vista previa.** Sin `confirm: true`, la herramienta devuelve el diff
-   (antes → después) y el costo de cuota estimado, y no toca nada.
+2. **Toda escritura pasa por vista previa.** Sin `confirmacion`, la herramienta devuelve el diff
+   (antes → después), el costo de cuota estimado y un `token_confirmacion`, y no toca nada. Solo
+   se aplica repitiendo la llamada con ese token (firmado, atado al diff, vence en 15 min); así
+   no se puede saltar la vista previa.
 3. **Cuota cuidada.** Cada llamada descuenta del contador diario (se reinicia 00:00 hora del
    Pacífico = 04:00/05:00 AR). Aviso al pasar el 80 %. Las escrituras corren con presupuesto por
    corrida y frenan en el primer `quotaExceeded`, sin reintentar.

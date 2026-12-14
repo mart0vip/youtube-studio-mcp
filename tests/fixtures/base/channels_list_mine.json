@@ -1,0 +1,13 @@
+{
+  "kind": "youtube#channelListResponse",
+  "etag": "etag-falso",
+  "pageInfo": {"totalResults": 1, "resultsPerPage": 5},
+  "items": [
+    {
+      "kind": "youtube#channel",
+      "etag": "etag-falso-canal",
+      "id": "UC0cTruCfd6akE5Z6h422Aqg",
+      "snippet": {"title": "Canal de prueba", "description": "", "customUrl": "@canaldeprueba"}
+    }
+  ]
+}

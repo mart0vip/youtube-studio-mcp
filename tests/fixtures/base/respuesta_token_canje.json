@@ -1,0 +1,7 @@
+{
+  "access_token": "ya29.acceso-falso-nuevo",
+  "expires_in": 3599,
+  "refresh_token": "1//refresh-falso-nuevo",
+  "scope": "https://www.googleapis.com/auth/youtube.readonly https://www.googleapis.com/auth/yt-analytics.readonly https://www.googleapis.com/auth/yt-analytics-monetary.readonly",
+  "token_type": "Bearer"
+}

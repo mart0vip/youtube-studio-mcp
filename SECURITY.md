@@ -1,14 +1,17 @@
-# Security
+# Seguridad
 
-This project can update YouTube video metadata, upload thumbnails, post comments, and read analytics through OAuth permissions granted by the user.
+Este servidor puede leer analytics y, con el perfil de escritura, cambiar metadatos, subir
+miniaturas y publicar comentarios en tu canal.
 
-## Protect your credentials
+## Cómo se protegen las credenciales
 
-- Never commit `secrets/client_secret.json` or `secrets/token.json`.
-- Keep your Google OAuth client private.
-- Revoke tokens from your Google Account if a machine is lost or compromised.
-- Use a dedicated Google Cloud project for this MCP server when possible.
+- `secrets/` y `config.toml` están en `.gitignore`. Nunca los commitees.
+- Los tokens se escriben con permisos `600` y nunca se imprimen ni se loguean.
+- Hay dos tokens: `lectura` (el que se usa por defecto) y `escritura` (solo para herramientas que
+  escriben). Ninguno pide el permiso `youtube` completo.
+- Antes de escribir se comprueba que el token sea del canal configurado.
+- Si perdés una máquina, revocá el acceso desde https://myaccount.google.com/permissions.
 
-## Reporting issues
+## Reportar problemas
 
-If you find a vulnerability, please open a private security advisory on GitHub if available, or contact the repository owner directly. Do not publish working exploits or leaked credentials in a public issue.
+Abrí un aviso de seguridad privado en GitHub. No publiques credenciales ni exploits en un issue.

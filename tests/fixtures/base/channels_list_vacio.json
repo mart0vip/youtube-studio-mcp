@@ -1,0 +1,6 @@
+{
+  "kind": "youtube#channelListResponse",
+  "etag": "etag-falso",
+  "pageInfo": {"totalResults": 0, "resultsPerPage": 5},
+  "items": []
+}
