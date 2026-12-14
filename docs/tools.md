@@ -40,6 +40,16 @@ operación, en [quota.md](quota.md).
 | `youtube_trending` | Videos más populares de un país (videos.list chart=mostPopular): 1 unidad, caché 6 h. categoria: ID numérico (10, 20, 27…) o nombre (música, gaming, educación, deportes, noticias, comedia, entretenimiento, ciencia…). max_resultados: 1 a 50. Algunas categorías no tienen ranking en todos los países: en ese caso YouTube devuelve error. |
 | `youtube_keyword_suggestions` | Sugerencias del autocompletado de YouTube para una semilla. APROXIMADO / NO OFICIAL: no es una API documentada y no trae volumen de búsqueda. No consume cuota de la Data API; caché 7 días y como mucho 1 pedido por segundo. idioma: hl (es, en, pt…); region: gl (AR, MX…). expandir=true agrega «semilla a» … «semilla z»: son 27 pedidos (~30 s), usalo solo si el usuario lo pide. |
 
+## Contenido local y creatividad (línea C)
+
+| Herramienta | Qué hace |
+|---|---|
+| `youtube_local_videos` | Videos que hay en el repo local (config [fuente_local]): clave, título, ID de YouTube si se conoce, serie, carpeta, idiomas de subtítulos (y cuáles faltan según [estandar]) y qué transcripción hay (srt/tsv con tiempos, txt sin). Filtros: con_youtube_id true/false, serie (parte del nombre, ej. Catamarca), idioma_faltante (ej. pt-BR), tipo (largo/short), texto (en título o clave). Sin cuota: no llama a YouTube. |
+| `youtube_video_context` | Todo lo que hace falta para trabajar sobre un video: datos y estadísticas (videos.list, 1 u., caché 15 min), resumen de analytics (28 días, desde la publicación y fuentes de tráfico; sin cuota) y la transcripción con tiempos «[m:ss] texto». video_id: ID de YouTube o clave local (EP-C1-01, I06...). La transcripción sale del repo local; solo si no hay archivo local y el video es propio, se baja de YouTube (captions.list 50 u. + captions.download 200 u., con el token de escritura; queda en caché sin vencimiento). Dice de dónde salió la transcripción y cuánta cuota gastó. |
+| `youtube_match_catamarca` | Para cada episodio EP-xx-yy del repo local que no tiene ID de YouTube, propone qué video del canal le corresponde comparando títulos (normalizados), con puntaje y confianza (alta/media/baja). No escribe en el repo: guarda las propuestas en la caché local. Cuota: ~1 u. por cada 50 videos del canal + 1 (lista de subidas, en caché 6 h; refrescar=true la vuelve a pedir); 0 si no hay episodios pendientes. |
+| `youtube_match_confirm` | Confirma que el episodio ep (ej. EP-C1-01) es el video video_id del canal; desde ahí youtube_local_videos y youtube_video_context lo usan. Se guarda en la caché local (SQLite), nunca en el repo de Horacio ni en YouTube. Verifica que el video sea del canal (videos.list, 1 u.) y que no esté atado a otro video local. borrar=true deshace la confirmación (sin cuota). |
+| `youtube_match_list` | Episodios de Catamarca del repo local con su ID (de los archivos o confirmado), las coincidencias confirmadas y las últimas propuestas de youtube_match_catamarca. Sin cuota. |
+
 ## Escritura (línea D) — todas con vista previa y token de confirmación
 
 | Herramienta | Qué hace |
@@ -55,6 +65,20 @@ operación, en [quota.md](quota.md).
 | `youtube_list_comments` | Comentarios principales de un video (con hasta 5 respuestas cada uno), del más nuevo (orden=time) o los más relevantes (orden=relevance). commentThreads.list, 1 unidad por página de 100. El texto y el autor salen marcados como contenido no confiable. |
 | `youtube_reply_comment` | Responde un comentario principal como el canal (comments.insert, 50 unidades; la vista previa lee el comentario con comments.list, 1). La vista previa muestra el texto que se va a publicar y el comentario original (como contenido no confiable). Cada token de confirmación sirve una sola vez. |
 | `youtube_post_comment` | Publica un comentario principal como el canal en un video propio (commentThreads.insert, 50 unidades; la vista previa lee el video, 1). Cada token de confirmación sirve una sola vez. |
+
+## Prompts (línea C)
+
+Plantillas que le dicen al modelo qué herramientas usar; todas piden `video_id` (ID
+de YouTube o clave local) y respetan `[estandar]` de config.toml.
+
+| Prompt | Qué hace |
+|---|---|
+| `capitulos_desde_transcripcion` | Capítulos desde la transcripción |
+| `descripcion_con_capitulos` | Descripción con capítulos |
+| `etiquetas` | Etiquetas |
+| `ideas_de_shorts` | Ideas de Shorts a partir de un video largo |
+| `respuestas_a_comentarios` | Respuestas a comentarios |
+| `titulos` | Títulos para un video |
 
 Los errores previstos (falta login, `invalid_grant`, cuota agotada, canal incorrecto,
 token de confirmación inválido…) vuelven como resultado de la herramienta con

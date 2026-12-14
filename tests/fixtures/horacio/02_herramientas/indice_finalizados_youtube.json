@@ -1,0 +1,23 @@
+[
+ {
+  "id": "AAAAAAAAAA1",
+  "titulo": "Demo parte uno: la fuerza explicada",
+  "estado": "public",
+  "fecha": "2026-10-01",
+  "duracion": "PT20M"
+ },
+ {
+  "id": "AAAAAAAAAA2",
+  "titulo": "Demo parte dos: la potencia explicada",
+  "estado": "public",
+  "fecha": "2026-10-08",
+  "duracion": "PT18M"
+ },
+ {
+  "id": "AAAAAAAAAA3",
+  "titulo": "Episodio uno de la serie demo",
+  "estado": "private",
+  "fecha": "2026-11-01",
+  "duracion": "PT12M"
+ }
+]

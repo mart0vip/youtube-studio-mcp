@@ -1,0 +1,8 @@
+id	titulo	estado	youtube_id	transcripcion	linea_de_tiempo	deriva_de	etiquetar
+I01	Fuente inédita guardada fuera	inedito		/no/existe/afuera/video.srt	fuente		si
+I02	Charla de prueba sobre saltos	inedito		Video7/Prueba_v1.srt	fuente		si
+F-demo	Serie demo completa	parcial		Serie Demo/demo_v1.srt	fuente		si
+AAAAAAAAAA1	Demo parte uno	publicado	AAAAAAAAAA1	Serie Demo/upload/Demo_P1_ES.srt	youtube	F-demo	
+AAAAAAAAAA2	Demo parte dos	publicado	AAAAAAAAAA2	Serie Demo/upload/Demo_P2_ES.srt	youtube	F-demo	
+SHORTOWN001	Short propio de prueba	publicado	SHORTOWN001	Shorts/subtitulos/SHORTOWN001.es.srt	youtube		
+GONEVID0001	Video archivado en Drive	publicado	GONEVID0001	Archivado/Gone_ES.srt	youtube		

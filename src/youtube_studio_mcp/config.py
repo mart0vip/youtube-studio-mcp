@@ -69,6 +69,44 @@ class Cache(_Seccion):
 class FuenteLocal(_Seccion):
     tipo: str = "horacio"
     raiz: str = "~/Documents/Horacio"
+    # Adaptador horacio (línea C). Rutas relativas a `raiz`; las listas aceptan patrones glob.
+    # Si un archivo o carpeta no existe se saltea (el dueño archiva videos en Drive y los borra).
+    indice_fuentes: str = "indice/fuentes.tsv"
+    indice_finalizados: str = "01_finalizados/INDICE.tsv"
+    indices_youtube: list[str] = Field(
+        default_factory=lambda: [
+            "02_herramientas/indice_finalizados_youtube.json",
+            "indice/estado-youtube-*.json",
+        ]
+    )
+    mapa_shorts: str = "Shorts/subtitulos/mapa.json"
+    subtitulos_shorts: str = "Shorts/subtitulos"
+    carpetas_shorts: list[str] = Field(default_factory=lambda: ["Shorts/*/*"])
+    cola_catamarca: str = "Catamarca/videos/cola.json"
+    carpetas_catamarca: list[str] = Field(
+        default_factory=lambda: [
+            "Catamarca/videos/EP-*",
+            "01_finalizados/Catamarca/EP-*",
+            "01_finalizados/Catamarca/*/EP-*",
+        ]
+    )
+    subidas: list[str] = Field(
+        default_factory=lambda: [
+            "*/episodios/*/subida.json",
+            "01_finalizados/*/episodios/*/subida.json",
+        ]
+    )
+    carpetas_video: list[str] = Field(default_factory=lambda: ["Video*", "Simetria"])
+    ignorar: list[str] = Field(
+        default_factory=lambda: [
+            ".claude",
+            "99_temporales",
+            "_revisar",
+            ".venv",
+            ".git",
+            "*.egg-info",
+        ]
+    )
 
 
 class Miniaturas(_Seccion):

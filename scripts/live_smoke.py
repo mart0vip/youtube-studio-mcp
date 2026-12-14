@@ -12,6 +12,9 @@ Qué hace (solo lectura, 1 unidad de cuota por perfil con token):
 - Con `--analisis` (línea A): tendencias, analytics con varias combinaciones de dimensiones
   (edad/género y, si están habilitados, ingresos por tipo de contenido) y
   top videos. Analytics no consume cuota de la Data API; los títulos, ~1-2 unidades.
+- Con `--local` (línea C): lista los videos del repo local (sin cuota), arma el contexto de un
+  video con transcripción local (1 unidad, sin descargar subtítulos) y muestra el estado de
+  Catamarca (sin cuota). Solo imprime la primera línea de la transcripción.
 
 No imprime tokens ni secretos. Las líneas de trabajo que necesiten verificar algo contra
 YouTube agregan su caso acá (y lo avisan en el PR) en vez de hacer llamadas reales en los tests.
@@ -103,6 +106,80 @@ async def analisis(ctx) -> int:
     return fallas
 
 
+async def local(ctx) -> int:
+    """Línea C, solo lectura (0-1 unidades): videos del repo local, contexto de un video propio
+    con transcripción local (videos.list; nunca captions.download) y coincidencias de
+    Catamarca. Se corre con `--local`."""
+    from mcp import Client
+    from mcp.server.mcpserver import MCPServer
+
+    from youtube_studio_mcp.tools import creative
+
+    mcp = MCPServer("smoke")
+    creative.register(mcp, ctx)
+    async with Client(mcp) as c:
+        r = await c.call_tool("youtube_local_videos", {})
+        if r.is_error:
+            print(f"[local] youtube_local_videos ERROR: {r.content[0].text[:300]}")
+            return 1
+        d = r.structured_content or {}
+        res, diag = d.get("resumen", {}), d.get("diagnostico", {})
+        print(
+            f"[local] youtube_local_videos OK: {d.get('total')} videos "
+            f"(con ID {res.get('con_youtube_id')}, sin ID {res.get('sin_youtube_id')}; "
+            f"con transcripción {res.get('con_transcripcion')}, "
+            f"sin {res.get('sin_transcripcion')}); "
+            f"fuera de la raíz {diag.get('fuera_de_la_raiz')}, archivados sin archivos "
+            f"{diag.get('sin_archivos_locales')}, avisos {len(diag.get('avisos') or [])}"
+        )
+        elegido = next(
+            (
+                v
+                for v in d.get("videos", [])
+                if v["youtube_id"]
+                and v["tipo"] == "largo"
+                and (v.get("transcripcion") or {}).get("con_tiempos")
+            ),
+            None,
+        )
+        fallas = 0
+        if elegido is None:
+            print("[local] no hay un video largo con ID y transcripción con tiempos; lo salteo.")
+        else:
+            r = await c.call_tool(
+                "youtube_video_context",
+                {
+                    "video_id": elegido["youtube_id"],
+                    "descargar_si_falta": False,
+                    "max_caracteres": 2000,
+                },
+            )
+            if r.is_error:
+                print(f"[local] youtube_video_context ERROR: {r.content[0].text[:300]}")
+                fallas += 1
+            else:
+                x = r.structured_content or {}
+                t = x.get("transcripcion") or {}
+                primera = (t.get("texto") or "").splitlines()[:1]
+                print(
+                    f"[local] youtube_video_context {elegido['clave']} OK: "
+                    f"origen={t.get('origen')} ruta={t.get('ruta')} "
+                    f"con_tiempos={t.get('con_tiempos')} segmentos={t.get('segmentos')} "
+                    f"analytics={'sí' if x.get('analytics') else 'no'} "
+                    f"cuota={x.get('cuota', {}).get('unidades_gastadas')} u."
+                )
+                print(f"[local]   primera línea: {(primera[0] if primera else '')[:100]}")
+        r = await c.call_tool("youtube_match_list", {})
+        if r.is_error:
+            print(f"[local] youtube_match_list ERROR: {r.content[0].text[:300]}")
+            fallas += 1
+        else:
+            eps = (r.structured_content or {}).get("episodios", [])
+            sin = sum(1 for e in eps if not e["youtube_id"])
+            print(f"[local] Catamarca: {len(eps)} episodios, {sin} sin ID de YouTube.")
+    return fallas
+
+
 async def principal() -> int:
     ctx = crear_contexto()
     esperado = ctx.config.canal.id
@@ -136,6 +213,8 @@ async def principal() -> int:
             fallas += await investigacion(ctx)
         if "--analisis" in sys.argv:
             fallas += await analisis(ctx)
+        if "--local" in sys.argv:
+            fallas += await local(ctx)
         estado = ctx.quota.estado()
         print(
             f"Cuota local: {estado.usadas}/{estado.diaria} (se reinicia {estado.se_reinicia_local})"
