@@ -1,0 +1,30 @@
+{
+  "kind": "youtube#channelListResponse",
+  "pageInfo": {
+    "totalResults": 1
+  },
+  "items": [
+    {
+      "id": "UCAAAAAAAAAAAAAAAAAAAAAA",
+      "snippet": {
+        "title": "Canal Competidor A",
+        "customUrl": "@competidora",
+        "publishedAt": "2018-05-01T00:00:00Z",
+        "country": "AR",
+        "description": "Seguime‮"
+      },
+      "statistics": {
+        "subscriberCount": "25000",
+        "viewCount": "3000000",
+        "videoCount": "250",
+        "hiddenSubscriberCount": false
+      },
+      "contentDetails": {
+        "relatedPlaylists": {
+          "likes": "",
+          "uploads": "UUAAAAAAAAAAAAAAAAAAAAAA"
+        }
+      }
+    }
+  ]
+}
