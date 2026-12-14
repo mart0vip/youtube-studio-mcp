@@ -76,6 +76,11 @@ def recortar(texto: str, maximo: int) -> tuple[str, bool]:
     return corte, True
 
 
+def es_short_ajeno(v: dict[str, Any]) -> bool:
+    """Short recortado de un video de terceros que todavía no tiene ID propio en el canal."""
+    return v["tipo"] == "short" and not v["youtube_id"] and v["clave"].startswith("short:")
+
+
 def elegir_pista(pistas: list[dict[str, Any]], idioma: str) -> dict[str, Any] | None:
     """La pista del idioma pedido (o de su idioma base), estándar antes que automática."""
     base = idioma.split("-")[0]
@@ -154,6 +159,7 @@ class Creatividad:
         tipo: str | None,
         texto: str | None,
         limite: int,
+        incluir_ajenos: bool = False,
     ) -> dict[str, Any]:
         if tipo is not None and tipo not in ("largo", "short"):
             raise ErrorCreativo(f"No sé qué es el tipo «{tipo}»: usá largo o short.")
@@ -161,6 +167,9 @@ class Creatividad:
             raise ErrorCreativo("limite tiene que ser al menos 1.")
         fuente = self.fuente()
         todos = [self.resumen_local(v) for v in fuente.videos()]
+        ajenos = [v for v in todos if es_short_ajeno(v)]
+        if not incluir_ajenos:
+            todos = [v for v in todos if not es_short_ajeno(v)]
         elegidos = todos
         if con_youtube_id is not None:
             elegidos = [v for v in elegidos if bool(v["youtube_id"]) == con_youtube_id]
@@ -186,6 +195,8 @@ class Creatividad:
                 "sin_youtube_id": sum(1 for v in todos if not v["youtube_id"]),
                 "con_transcripcion": sum(1 for v in todos if v["transcripcion"]),
                 "sin_transcripcion": sum(1 for v in todos if not v["transcripcion"]),
+                "shorts_ajenos": len(ajenos),
+                "shorts_ajenos_ocultos": 0 if incluir_ajenos else len(ajenos),
                 "estandar_subtitulos": self.ctx.config.estandar.subtitulos,
             },
             "diagnostico": self._diagnostico(fuente),
@@ -686,14 +697,19 @@ def register(mcp: Any, ctx: Any) -> None:
         tipo: str | None = None,
         texto: str | None = None,
         limite: int = 500,
+        incluir_ajenos: bool = False,
     ) -> dict[str, Any]:
         """Videos que hay en el repo local (config [fuente_local]): clave, título, ID de
         YouTube si se conoce, serie, carpeta, idiomas de subtítulos (y cuáles faltan según
         [estandar]) y qué transcripción hay (srt/tsv con tiempos, txt sin). Filtros:
         con_youtube_id true/false, serie (parte del nombre, ej. Catamarca), idioma_faltante
-        (ej. pt-BR), tipo (largo/short), texto (en título o clave). Sin cuota: no llama a
-        YouTube."""
-        return c.local_videos(con_youtube_id, serie, idioma_faltante, tipo, texto, limite)
+        (ej. pt-BR), tipo (largo/short), texto (en título o clave). Por defecto oculta los
+        Shorts de terceros sin subir (carpetas `[ID del original]` sin ID propio, clave
+        short:<id>); incluir_ajenos=true los muestra, y resumen dice cuántos se ocultaron.
+        Sin cuota: no llama a YouTube."""
+        return c.local_videos(
+            con_youtube_id, serie, idioma_faltante, tipo, texto, limite, incluir_ajenos
+        )
 
     @mcp.tool(annotations=_anotacion("Contexto completo de un video"))
     @herramienta_segura

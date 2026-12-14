@@ -189,7 +189,14 @@ async def test_local_videos_sin_cuota_y_con_filtros(mcp, ctx):
     assert todo["cuota"]["unidades_gastadas"] == 0
     assert ctx.quota.usadas() == 0
     claves = {v["clave"] for v in todo["videos"]}
-    assert {"EP-A1-01", "AAAAAAAAAA1", "I02", "Video8", "short:HUERFANO001"} <= claves
+    assert {"EP-A1-01", "AAAAAAAAAA1", "I02", "Video8"} <= claves
+    assert "short:HUERFANO001" not in claves  # Short de tercero sin subir: oculto por defecto
+    assert todo["resumen"]["shorts_ajenos_ocultos"] == 1
+    con_ajenos = await ok(mcp, "youtube_local_videos", {"incluir_ajenos": True})
+    assert "short:HUERFANO001" in {v["clave"] for v in con_ajenos["videos"]}
+    assert con_ajenos["total"] == todo["total"] + 1
+    assert con_ajenos["resumen"]["shorts_ajenos_ocultos"] == 0
+    assert con_ajenos["resumen"]["shorts_ajenos"] == 1
     assert todo["resumen"]["con_youtube_id"] + todo["resumen"]["sin_youtube_id"] == todo["total"]
     assert todo["diagnostico"]["fuera_de_la_raiz"] == 1
 
