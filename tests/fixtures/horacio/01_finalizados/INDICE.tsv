@@ -1,0 +1,5 @@
+youtube_id	titulo	tipo	estado	fecha	canal	id_origen	ruta_drive	ruta_local	fuente_de_dato	categoria	sha256	archivado
+SHORTOWN001	Short propio de prueba	short	publicado	2026-10-01	propio				youtube-api			
+TERCEROWN01	Short recortado de un tercero	short-tercero	programado	2027-01-02	propio	ORIGENTERC1	Drive/x		youtube-api	01 - Categoria		
+CATAPUB0001	Primer episodio de la gira inventada	largo	publicado	2026-12-01	propio			01_finalizados/Catamarca/EP-A1-01_primero/EP-A1-01_primero.mp4	youtube-api			
+GONEVID0001	Video archivado en Drive	largo	publicado	2026-09-01	propio		Drive/y		youtube-api			si

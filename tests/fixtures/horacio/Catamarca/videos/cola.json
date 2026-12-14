@@ -1,0 +1,17 @@
+{
+ "orden": 3,
+ "actualizado": "2026-12-01",
+ "nota": "inventado",
+ "episodios": {
+  "EP-A1-01": {
+   "estado": "publicado",
+   "id_youtube": "CATAPUB0001",
+   "fecha": "2026-12-01"
+  },
+  "EP-A1-02": {
+   "estado": "programado",
+   "id_youtube": null,
+   "fecha": "2026-12-20"
+  }
+ }
+}

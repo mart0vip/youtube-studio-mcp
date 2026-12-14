@@ -51,6 +51,16 @@ GRUPOS = [
         ),
     ),
     (
+        "Contenido local y creatividad (línea C)",
+        (
+            "youtube_local_videos",
+            "youtube_video_context",
+            "youtube_match_catamarca",
+            "youtube_match_confirm",
+            "youtube_match_list",
+        ),
+    ),
+    (
         "Escritura (línea D) — todas con vista previa y token de confirmación",
         (
             "youtube_update_video",
@@ -69,7 +79,12 @@ GRUPOS = [
 ]
 
 
-def listar_herramientas() -> list[dict]:
+def pedir(metodo: str) -> dict:
+    """Levanta el servidor por stdio, hace una sola consulta y devuelve su `result`.
+
+    Una consulta por proceso: si se mandan varias juntas, al cerrarse la entrada el servidor
+    puede cortar las que todavía no respondió.
+    """
     mensajes = [
         {
             "jsonrpc": "2.0",
@@ -82,7 +97,7 @@ def listar_herramientas() -> list[dict]:
             },
         },
         {"jsonrpc": "2.0", "method": "notifications/initialized"},
-        {"jsonrpc": "2.0", "id": 2, "method": "tools/list"},
+        {"jsonrpc": "2.0", "id": 2, "method": metodo},
     ]
     entrada = "".join(json.dumps(m) + "\n" for m in mensajes)
     proc = subprocess.run(
@@ -100,8 +115,13 @@ def listar_herramientas() -> list[dict]:
         except json.JSONDecodeError:
             continue
         if m.get("id") == 2:
-            return m["result"]["tools"]
-    raise SystemExit(f"El servidor no devolvió tools/list.\n{proc.stderr[-2000:]}")
+            return m.get("result") or {}
+    raise SystemExit(f"El servidor no devolvió {metodo}.\n{proc.stderr[-2000:]}")
+
+
+def listar() -> tuple[list[dict], list[dict]]:
+    """Devuelve (herramientas, prompts) tal como los expone el servidor."""
+    return pedir("tools/list")["tools"], pedir("prompts/list").get("prompts", [])
 
 
 def limpiar(texto: str) -> str:
@@ -110,7 +130,8 @@ def limpiar(texto: str) -> str:
 
 
 def main() -> None:
-    herramientas = {h["name"]: h for h in listar_herramientas()}
+    lista, prompts = listar()
+    herramientas = {h["name"]: h for h in lista}
     partes = [
         "# Herramientas",
         "",
@@ -133,6 +154,21 @@ def main() -> None:
         partes += ["## Otras", "", "| Herramienta | Qué hace |", "|---|---|"]
         partes += [f"| `{n}` | {limpiar(herramientas[n].get('description'))} |" for n in resto]
         partes.append("")
+    if prompts:
+        partes += [
+            "## Prompts (línea C)",
+            "",
+            "Plantillas que le dicen al modelo qué herramientas usar; todas piden `video_id` (ID",
+            "de YouTube o clave local) y respetan `[estandar]` de config.toml.",
+            "",
+            "| Prompt | Qué hace |",
+            "|---|---|",
+        ]
+        partes += [
+            f"| `{p['name']}` | {limpiar(p.get('title') or p.get('description'))} |"
+            for p in sorted(prompts, key=lambda p: p["name"])
+        ]
+        partes.append("")
     partes += [
         "Los errores previstos (falta login, `invalid_grant`, cuota agotada, canal incorrecto,",
         "token de confirmación inválido…) vuelven como resultado de la herramienta con",
@@ -140,7 +176,7 @@ def main() -> None:
         "",
     ]
     DESTINO.write_text("\n".join(partes), encoding="utf-8")
-    print(f"{len(herramientas)} herramientas → {DESTINO}")
+    print(f"{len(herramientas)} herramientas y {len(prompts)} prompts → {DESTINO}")
 
 
 if __name__ == "__main__":

@@ -28,6 +28,19 @@ ruta = "secrets/cache.sqlite"   # también guarda el contador de cuota
 [fuente_local]
 tipo = "horacio"
 raiz = "~/Documents/Horacio"
+# Claves opcionales del adaptador horacio (línea C). Rutas relativas a `raiz`; las listas aceptan
+# patrones glob. Lo que no existe se saltea. Abajo, los valores por defecto.
+indice_fuentes = "indice/fuentes.tsv"                  # id, youtube_id y transcripción de cada fuente
+indice_finalizados = "01_finalizados/INDICE.tsv"       # IDs, tipo, id_origen de Shorts de terceros, ruta_local
+indices_youtube = ["02_herramientas/indice_finalizados_youtube.json", "indice/estado-youtube-*.json"]  # títulos leídos de YouTube
+mapa_shorts = "Shorts/subtitulos/mapa.json"            # archivo de Short → video_id propio
+subtitulos_shorts = "Shorts/subtitulos"                # <id>.<idioma>.srt de los Shorts
+carpetas_shorts = ["Shorts/*/*"]                       # carpetas «... [ID del original]» de Shorts de terceros
+cola_catamarca = "Catamarca/videos/cola.json"          # estado e id_youtube de cada episodio EP-xx-yy
+carpetas_catamarca = ["Catamarca/videos/EP-*", "01_finalizados/Catamarca/EP-*", "01_finalizados/Catamarca/*/EP-*"]  # carpetas de episodios
+subidas = ["*/episodios/*/subida.json", "01_finalizados/*/episodios/*/subida.json"]  # subida.json de series (campo video)
+carpetas_video = ["Video*", "Simetria"]                # carpetas con transcripciones <Slug>_v<n>.srt/.tsv/.txt
+ignorar = [".claude", "99_temporales", "_revisar", ".venv", ".git", "*.egg-info"]  # nombres de carpeta que nunca se leen
 
 [miniaturas]
 carpeta_permitida = "~/Documents/Horacio"   # solo se leen imágenes debajo de esta carpeta
