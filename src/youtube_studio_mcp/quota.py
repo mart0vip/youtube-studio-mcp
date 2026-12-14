@@ -39,6 +39,8 @@ COSTOS: dict[str, int] = {
     "captions.update": 400,
     "captions.delete": 50,
     "captions.download": 200,
+    # Línea D: captions.list es una lectura, pero Google la cobra 50 (no 1).
+    "captions.list": 50,
 }
 
 

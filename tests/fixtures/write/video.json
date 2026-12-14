@@ -1,0 +1,42 @@
+{
+  "kind": "youtube#videoListResponse",
+  "etag": "etag-falso",
+  "items": [
+    {
+      "kind": "youtube#video",
+      "etag": "etag-falso-video",
+      "id": "vidPrueba01",
+      "snippet": {
+        "publishedAt": "2026-12-01T12:00:00Z",
+        "channelId": "UC0cTruCfd6akE5Z6h422Aqg",
+        "title": "Título original",
+        "description": "Descripción original\n00:00 Intro\n01:00 Desarrollo",
+        "thumbnails": {
+          "default": {"url": "https://i.ytimg.com/vi/vidPrueba01/default.jpg", "width": 120, "height": 90},
+          "maxres": {"url": "https://i.ytimg.com/vi/vidPrueba01/maxresdefault.jpg", "width": 1280, "height": 720}
+        },
+        "channelTitle": "Canal de prueba",
+        "tags": ["historia", "argentina", "documental"],
+        "categoryId": "27",
+        "liveBroadcastContent": "none",
+        "defaultLanguage": "es-419",
+        "defaultAudioLanguage": "es-419",
+        "localized": {"title": "Título original", "description": "Descripción original"}
+      },
+      "status": {
+        "uploadStatus": "processed",
+        "privacyStatus": "private",
+        "publishAt": "2026-12-20T21:00:00Z",
+        "license": "youtube",
+        "embeddable": true,
+        "publicStatsViewable": true,
+        "madeForKids": false,
+        "selfDeclaredMadeForKids": false
+      },
+      "localizations": {
+        "en-US": {"title": "Original title", "description": "Original description\n00:00 Intro\n01:00 Body"}
+      }
+    }
+  ],
+  "pageInfo": {"totalResults": 1, "resultsPerPage": 1}
+}

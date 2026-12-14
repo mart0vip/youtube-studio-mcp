@@ -8,6 +8,8 @@
 
 from __future__ import annotations
 
+import json as _json
+import secrets
 from dataclasses import dataclass
 from typing import Any
 
@@ -198,6 +200,48 @@ class ClienteYouTube:
             return {}
         return resp.json()
 
+    async def subir(
+        self,
+        operacion: str,
+        *,
+        contenido: bytes,
+        tipo: str,
+        metadatos: Any = None,
+        params: dict[str, Any] | None = None,
+    ) -> dict[str, Any]:
+        """Manda un archivo al endpoint de subida (`/upload/youtube/v3`).
+
+        Con `metadatos` usa `uploadType=multipart` (JSON + archivo, ej. `captions.insert`,
+        `captions.update`); sin ellos, `uploadType=media` (solo el archivo, ej. `thumbnails.set`).
+        Agregado por la línea D.
+        """
+        costo(operacion)
+        recurso, _, metodo = operacion.partition(".")
+        verbo = _VERBOS.get(metodo)
+        if verbo is None:
+            raise ValueError(f"método de subida no soportado: {operacion}")
+        url = f"{UPLOAD_API}/{recurso}"
+        if metodo not in ("insert", "update"):
+            url = f"{url}/{metodo}"
+        params = dict(params or {})
+        if metadatos is None:
+            params["uploadType"] = "media"
+            cuerpo, tipo_cuerpo = contenido, tipo
+        else:
+            params["uploadType"] = "multipart"
+            cuerpo, tipo_cuerpo = cuerpo_multipart(metadatos, contenido, tipo)
+        resp = await self.pedir(
+            verbo,
+            url,
+            operacion=operacion,
+            params=params,
+            content=cuerpo,
+            headers={"Content-Type": tipo_cuerpo},
+        )
+        if not resp.content:
+            return {}
+        return resp.json()
+
     async def analytics(self, params: dict[str, Any]) -> dict[str, Any]:
         """`reports.query` de YouTube Analytics (no consume cuota de la Data API)."""
         resp = await self.pedir(
@@ -210,6 +254,32 @@ class ClienteYouTube:
         datos = await self.data("channels.list", params={"part": parte, "mine": "true"})
         items = datos.get("items") or []
         return items[0] if items else None
+
+
+def cuerpo_multipart(
+    metadatos: Any, contenido: bytes, tipo: str, separador: str | None = None
+) -> tuple[bytes, str]:
+    """Arma un cuerpo `multipart/related` (metadatos JSON + archivo) para la API de subida.
+
+    Devuelve `(cuerpo, content_type)`. Agregado por la línea D.
+    """
+    separador = separador or f"yt-studio-{secrets.token_hex(16)}"
+    marca = f"--{separador}".encode()
+    if marca in contenido:
+        raise ValueError("el separador multipart aparece dentro del archivo")
+    json_meta = _json.dumps(metadatos, ensure_ascii=False).encode("utf-8")
+    cuerpo = b"".join(
+        [
+            marca + b"\r\n",
+            b"Content-Type: application/json; charset=UTF-8\r\n\r\n",
+            json_meta + b"\r\n",
+            marca + b"\r\n",
+            f"Content-Type: {tipo}\r\n\r\n".encode(),
+            contenido + b"\r\n",
+            marca + b"--\r\n",
+        ]
+    )
+    return cuerpo, f"multipart/related; boundary={separador}"
 
 
 @dataclass
