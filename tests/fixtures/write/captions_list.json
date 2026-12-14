@@ -1,0 +1,39 @@
+{
+  "kind": "youtube#captionListResponse",
+  "etag": "etag-falso",
+  "items": [
+    {
+      "kind": "youtube#caption",
+      "etag": "etag-falso-1",
+      "id": "pistaEs419",
+      "snippet": {
+        "videoId": "vidPrueba01", "lastUpdated": "2026-12-02T10:00:00Z", "trackKind": "standard",
+        "language": "es-419", "name": "", "audioTrackType": "unknown", "isCC": false,
+        "isLarge": false, "isEasyReader": false, "isDraft": false, "isAutoSynced": false,
+        "status": "serving"
+      }
+    },
+    {
+      "kind": "youtube#caption",
+      "etag": "etag-falso-2",
+      "id": "pistaEnUS",
+      "snippet": {
+        "videoId": "vidPrueba01", "lastUpdated": "2026-12-02T10:05:00Z", "trackKind": "standard",
+        "language": "en-US", "name": "English", "audioTrackType": "unknown", "isCC": false,
+        "isLarge": false, "isEasyReader": false, "isDraft": false, "isAutoSynced": false,
+        "status": "serving"
+      }
+    },
+    {
+      "kind": "youtube#caption",
+      "etag": "etag-falso-3",
+      "id": "pistaAsr",
+      "snippet": {
+        "videoId": "vidPrueba01", "lastUpdated": "2026-12-01T12:30:00Z", "trackKind": "asr",
+        "language": "es", "name": "", "audioTrackType": "unknown", "isCC": false,
+        "isLarge": false, "isEasyReader": false, "isDraft": false, "isAutoSynced": false,
+        "status": "serving"
+      }
+    }
+  ]
+}

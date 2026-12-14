@@ -1,0 +1,31 @@
+{
+  "kind": "youtube#commentThreadListResponse",
+  "etag": "etag-falso",
+  "items": [
+    {
+      "kind": "youtube#commentThread",
+      "id": "hilo3",
+      "snippet": {
+        "channelId": "UC0cTruCfd6akE5Z6h422Aqg",
+        "videoId": "vidPrueba01",
+        "topLevelComment": {
+          "kind": "youtube#comment",
+          "id": "coment3",
+          "snippet": {
+            "authorDisplayName": "@tercera",
+            "authorChannelId": {
+              "value": "UCterceraxxxxxxxxxxxxxxx"
+            },
+            "textDisplay": "Tercer comentario",
+            "textOriginal": "Tercer comentario",
+            "likeCount": 1,
+            "publishedAt": "2026-12-05T10:00:00Z"
+          }
+        },
+        "canReply": true,
+        "totalReplyCount": 0,
+        "isPublic": true
+      }
+    }
+  ]
+}

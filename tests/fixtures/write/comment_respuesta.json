@@ -1,0 +1,21 @@
+{
+  "kind": "youtube#commentListResponse",
+  "etag": "etag-falso",
+  "items": [
+    {
+      "kind": "youtube#comment",
+      "id": "coment1.resp1",
+      "snippet": {
+        "authorDisplayName": "@CanalDePrueba",
+        "authorChannelId": {
+          "value": "UC0cTruCfd6akE5Z6h422Aqg"
+        },
+        "textDisplay": "¡Gracias por mirar!",
+        "textOriginal": "¡Gracias por mirar!",
+        "parentId": "coment1",
+        "likeCount": 0,
+        "publishedAt": "2026-12-03T11:00:00Z"
+      }
+    }
+  ]
+}
