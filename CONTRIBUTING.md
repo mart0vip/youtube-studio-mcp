@@ -15,7 +15,7 @@ uv run ruff format      # formato
 
 - Cada herramienta nueva va en `src/youtube_studio_mcp/tools/<módulo>.py` y expone
   `register(mcp, ctx)`; `server.py` la descubre sola.
-- Las escrituras pasan por `ctx.safety.ejecutar(...)` (vista previa + `confirm`).
+- Las escrituras pasan por `ctx.safety.ejecutar(...)` (vista previa + `confirmacion` con token).
 - El texto de terceros sale envuelto con `untrusted.no_confiable(...)`.
 - Nada de llamadas reales a Google en los tests. Si hace falta verificar contra YouTube, se
   agrega un caso a `scripts/live_smoke.py`.
