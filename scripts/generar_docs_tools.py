@@ -110,24 +110,38 @@ def pedir(metodo: str) -> dict:
         {"jsonrpc": "2.0", "method": "notifications/initialized"},
         {"jsonrpc": "2.0", "id": 2, "method": metodo},
     ]
-    entrada = "".join(json.dumps(m) + "\n" for m in mensajes)
-    proc = subprocess.run(
+    # Se cierra stdin recién después de leer la respuesta: si se cierra antes, el servidor
+    # puede terminar sin contestar el último pedido.
+    proc = subprocess.Popen(
         [sys.executable, "-m", "youtube_studio_mcp.server"],
-        input=entrada,
-        capture_output=True,
+        stdin=subprocess.PIPE,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
         text=True,
         cwd=RAIZ,
         env={**os.environ},
-        timeout=60,
     )
-    for linea in proc.stdout.splitlines():
+    if proc.stdin is None or proc.stdout is None:
+        raise SystemExit("No se pudo abrir el servidor.")
+    try:
+        for m in mensajes:
+            proc.stdin.write(json.dumps(m) + "\n")
+        proc.stdin.flush()
+        for linea in proc.stdout:
+            try:
+                m = json.loads(linea)
+            except json.JSONDecodeError:
+                continue
+            if m.get("id") == 2:
+                return m.get("result") or {}
+    finally:
+        proc.stdin.close()
         try:
-            m = json.loads(linea)
-        except json.JSONDecodeError:
-            continue
-        if m.get("id") == 2:
-            return m.get("result") or {}
-    raise SystemExit(f"El servidor no devolvió {metodo}.\n{proc.stderr[-2000:]}")
+            proc.wait(timeout=60)
+        except subprocess.TimeoutExpired:
+            proc.kill()
+        error = proc.stderr.read() if proc.stderr else ""
+    raise SystemExit(f"El servidor no devolvió {metodo}.\n{(error or '')[-2000:]}")
 
 
 def listar() -> tuple[list[dict], list[dict]]:

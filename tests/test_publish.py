@@ -767,3 +767,47 @@ async def test_verify_compara_campo_por_campo(mcp, raiz, ctx):
     videos.respond(200, json={"items": [publicado(title="Otro título", tags=["uno"])]})
     r = await ok(mcp, "youtube_verify", {"video": CARPETA})
     assert r["diferencias"] == ["titulo", "etiquetas"]
+
+
+# --------------------------------------------------------------------------------------------
+# subida.json que no se puede escribir
+
+
+def copiar_a_ignorada(raiz: Path) -> str:
+    import shutil
+
+    destino = raiz / "99_temporales" / "prueba"
+    shutil.copytree(raiz / CARPETA, destino)
+    return str(destino)
+
+
+@respx.mock
+async def test_carpeta_ignorada_se_avisa_y_no_sube(mcp, raiz):
+    m = Mocks()
+    carpeta = copiar_a_ignorada(raiz)
+    rev = await ok(mcp, "youtube_package_check", {"video": carpeta})
+    assert "ignorada" in rev["subida_json_problema"]
+    texto = await falla(mcp, "youtube_upload", {"video": carpeta})
+    assert "subida.json" in texto and "No se hizo nada" in texto
+    assert not m.inicio.called and not m.trozos.called
+
+
+@respx.mock
+async def test_si_falla_anotar_subida_json_igual_devuelve_el_video(mcp, raiz, ctx, monkeypatch):
+    from youtube_studio_mcp.local.horacio import ErrorDeSubida
+
+    m = Mocks()
+    previa = await ok(mcp, "youtube_upload", {"video": CARPETA})
+
+    def romper(*a, **k):
+        raise ErrorDeSubida("disco lleno")
+
+    monkeypatch.setattr(ctx.source, "guardar_subida", romper)
+    final = await ok(
+        mcp, "youtube_upload", {"video": CARPETA, "confirmacion": previa["token_confirmacion"]}
+    )
+    r = final["resultado"]
+    assert r["video_id"] == NUEVO and m.inicio.called
+    assert "disco lleno" in r["subida_json"]["error"]
+    assert r["subida_json"]["datos"]["video"] == NUEVO
+    assert not (raiz / CARPETA / "subida.json").exists()

@@ -627,9 +627,16 @@ def register(mcp: Any, ctx: Any) -> None:
                 data = datos_subida(obj, hechos, pasos, vid)
                 nuevo = src.combinar_subida(antes, data)
                 if nuevo != antes:
-                    respaldo = src.guardar_subida(obj.local, nuevo, antes=antes)
-                    registro = {"ruta": str(src.ruta_subida(obj.local)), "respaldo": respaldo}
-                    obj.subida = nuevo
+                    try:
+                        respaldo = src.guardar_subida(obj.local, nuevo, antes=antes)
+                        registro = {"ruta": str(src.ruta_subida(obj.local)), "respaldo": respaldo}
+                        obj.subida = nuevo
+                    except ErrorYouTubeStudio as exc:
+                        # Lo hecho en YouTube ya está hecho: no se pierde el video_id por esto.
+                        registro = {
+                            "error": f"No se pudo anotar subida.json: {exc}",
+                            "datos": nuevo,
+                        }
         pendientes = [p.nombre for p in pasos if not p.hecho]
         if detenida:
             siguiente = (
@@ -668,6 +675,14 @@ def register(mcp: Any, ctx: Any) -> None:
         tope = min(tope_corrida, ctx.quota.restantes())
         costo_corrida = repartir(pasos, tope)
         pendientes = [p for p in pasos if not p.hecho]
+        if pendientes:
+            try:
+                fuente().ruta_subida(obj.local)
+            except ErrorYouTubeStudio as exc:
+                raise ErrorDePublicacion(
+                    f"No voy a poder anotar subida.json ({exc}). Mové el paquete a una carpeta "
+                    "del repo que no esté ignorada. No se hizo nada ni se gastó cuota."
+                ) from exc
         if pendientes and not any(p.entra for p in pendientes):
             raise ErrorDePublicacion(
                 f"No entra ningún paso: el primero ({pendientes[0].nombre}) cuesta "
@@ -744,11 +759,19 @@ def register(mcp: Any, ctx: Any) -> None:
         obj = resolver(video)
         rev = obj.revision
         hechos = hechos_de(estado_db.pasos(obj.clave), obj.subida)
+        try:
+            fuente().ruta_subida(obj.local)
+            problema_subida = None
+        except ErrorYouTubeStudio as exc:
+            problema_subida = (
+                f"{exc} youtube_upload y youtube_adopt_draft no van a correr desde esta carpeta."
+            )
         return {
             "paquete": str(obj.ruta_paquete),
             "titulo": obj.paquete.title,
             **rev.model_dump(),
             "subida_json": obj.subida or None,
+            "subida_json_problema": problema_subida,
             "pasos_hechos": sorted(hechos),
             "costo": 0,
         }
