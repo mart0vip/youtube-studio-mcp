@@ -417,6 +417,31 @@ async def test_localizations_set_borrar(mcp, canal):
 
 
 @respx.mock
+async def test_localizations_set_frena_si_youtube_devuelve_datos_viejos(mcp, canal):
+    # YouTube tarda ~1 min en mostrar una localización recién escrita: si se arma el mapa con
+    # esa lectura vieja, videos.update borraría la traducción que acabamos de poner.
+    lectura = respx.get(f"{DATA_API}/videos").respond(200, json=video())
+    put = respx.put(f"{DATA_API}/videos").respond(200, json={})
+    await previa_y_confirmar(
+        mcp, "youtube_localizations_set", {"video_id": VIDEO, "idioma": "pt-BR", "titulo": "PT"}
+    )
+    args = {"video_id": VIDEO, "idioma": "ar", "titulo": "AR"}
+    texto = await falla(mcp, "youtube_localizations_set", args)
+    assert "pt-BR" in texto and "No se escribió nada" in texto
+    assert put.call_count == 1
+
+    # Cuando YouTube ya muestra lo escrito, sigue normal y conserva pt-BR.
+    al_dia = video()
+    al_dia["items"][0]["localizations"] = json.loads(put.calls.last.request.content)[
+        "localizations"
+    ]
+    lectura.respond(200, json=al_dia)
+    await previa_y_confirmar(mcp, "youtube_localizations_set", args)
+    cuerpo = json.loads(put.calls.last.request.content)["localizations"]
+    assert set(cuerpo) == {"en-US", "pt-BR", "ar"}
+
+
+@respx.mock
 async def test_localizations_set_sin_idioma_por_defecto(mcp):
     respx.get(f"{DATA_API}/videos").respond(200, json=video(snippet__defaultLanguage=None))
     texto = await falla(

@@ -24,6 +24,7 @@ import hashlib
 import json
 import os
 import re
+import time
 from collections.abc import Awaitable, Callable
 from datetime import UTC, datetime
 from pathlib import Path
@@ -272,8 +273,15 @@ def _miniatura_actual(snippet: dict[str, Any]) -> str | None:
     return None
 
 
+# Durante este rato después de escribir localizaciones, una lectura que no las muestre se toma
+# como dato viejo de YouTube (consistencia eventual, ~1 min en la prueba real) y no como cambio.
+VENTANA_LECTURA_VIEJA = 600.0
+
+
 def register(mcp: Any, ctx: Any) -> None:
     usados: set[str] = set()
+    # video_id -> (momento, mapa completo de localizaciones que mandamos). Solo en memoria.
+    locs_escritas: dict[str, tuple[float, dict[str, Any]]] = {}
 
     async def leer_video(
         cliente: ClienteYouTube, video_id: str, partes: str = "snippet,status"
@@ -493,6 +501,28 @@ def register(mcp: Any, ctx: Any) -> None:
             "fuera_del_estandar": sorted(set(locs) - set(ctx.config.estandar.traducciones)),
         }
 
+    def _frenar_si_lectura_vieja(video_id: str, idioma: str, leidas: dict[str, Any]) -> None:
+        """videos.update manda el mapa entero de localizaciones: si YouTube todavía devuelve el
+        mapa de antes de nuestra última escritura, mandarlo borraría lo que acabamos de poner."""
+        previo = locs_escritas.get(video_id)
+        if not previo:
+            return
+        momento, escritas = previo
+        if time.monotonic() - momento > VENTANA_LECTURA_VIEJA:
+            locs_escritas.pop(video_id, None)
+            return
+        distintos = sorted(
+            k
+            for k in set(leidas) | set(escritas)
+            if k != idioma and leidas.get(k) != escritas.get(k)
+        )
+        if distintos:
+            raise ErrorDeValidacion(
+                f"YouTube todavía devuelve las localizaciones de {video_id} sin la escritura "
+                f"anterior ({', '.join(distintos)}): si sigo, la pisaría. Esperá un minuto y "
+                "volvé a pedir la vista previa. No se escribió nada."
+            )
+
     @mcp.tool(annotations=anotacion("Poner o borrar título y descripción en un idioma"))
     @herramienta_segura
     async def youtube_localizations_set(
@@ -507,7 +537,8 @@ def register(mcp: Any, ctx: Any) -> None:
         (videos.update part=localizations, 50 unidades). Las demás localizaciones se conservan.
         El video tiene que tener idioma por defecto (snippet.defaultLanguage). Si es un idioma
         nuevo y no pasás descripción, se usa la original (como yt.py). Con vista previa y
-        confirmacion, igual que youtube_update_video."""
+        confirmacion, igual que youtube_update_video. Si YouTube todavía devuelve datos de antes
+        de la última escritura de este proceso (pasa ~1 min), frena en vez de pisarla."""
         validar_idioma(idioma)
         if borrar and (titulo is not None or descripcion is not None):
             raise ErrorDeValidacion("Con borrar=true no pases título ni descripción.")
@@ -534,6 +565,7 @@ def register(mcp: Any, ctx: Any) -> None:
                 "idioma se cambian con youtube_update_video."
             )
         locs = dict(video.get("localizations") or {})
+        _frenar_si_lectura_vieja(video_id, idioma, locs)
         anterior = locs.get(idioma)
         if borrar:
             locs.pop(idioma, None)
@@ -565,6 +597,7 @@ def register(mcp: Any, ctx: Any) -> None:
                     cuerpo={"id": video_id, "localizations": locs},
                 ),
             )
+            locs_escritas[video_id] = (time.monotonic(), dict(locs))
             return {"respaldo": respaldo, "idiomas": sorted(locs)}
 
         return await escribir(
